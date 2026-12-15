@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그레이 백작가의 ■■</title>
+<style>
+:root{--bg:#14201c;--panel:#1d2c27;--ink:#e6dfc8;--dim:#9fae9f;--wax:#9c3b33;--brass:#c2a35a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Nanum Myeongjo",Batang,serif}
+main{max-width:1100px;margin:auto;padding:16px}
+h1{font-size:2rem;text-align:center;margin:16px 0;letter-spacing:.08em}
+button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--brass);border-radius:3px;padding:6px 12px}
+button{cursor:pointer}button:hover,button:focus-visible{background:var(--wax)}
+button:disabled{opacity:.4;cursor:default;background:var(--panel)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.scene{position:relative;height:300px;border:6px double var(--brass);background:linear-gradient(#24362f 70%,#35271e 70%)}
+.scene button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
+.box{background:var(--panel);padding:12px 16px;border-left:4px solid var(--wax);min-height:90px;white-space:pre-line}
+.dim{color:var(--dim);font-size:.9rem}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--brass);padding-bottom:8px}
+.layout{display:grid;grid-template-columns:190px 1fr 150px;gap:16px;margin-top:16px;align-items:start}
+.side{display:grid;gap:12px}
+.frame{margin:0;padding:10px;aspect-ratio:3/4;background:linear-gradient(135deg,#e2c777,#8a6a2a 50%,#e2c777);box-shadow:0 0 0 2px #4a3711,inset 0 0 0 2px #4a3711,0 4px 12px #000a}
+.mat{height:100%;padding:6px;background:#2b2118;box-shadow:inset 0 0 8px #000}
+.pic{height:100%;display:grid;place-items:center;overflow:hidden;background:#0e1512;box-shadow:inset 0 0 10px #000}
+.pic img{width:100%;height:100%;object-fit:cover}
+.plate{margin:0;text-align:center;color:var(--brass);font-size:.85rem}
+.login-wrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px}
+.login-title{text-align:center}.login-title h1{margin:0 0 6px}.login-title p{margin:0}
+.frame-h{position:relative;width:min(700px,100%);padding:16px;background:linear-gradient(135deg,#e2c777,#8a6a2a 45%,#e2c777 70%,#8a6a2a);box-shadow:0 0 0 2px #4a3711,inset 0 0 0 2px #4a3711,0 8px 24px #000c}
+.frame-h .mat{padding:10px;background:#2b2118;box-shadow:inset 0 0 10px #000}
+.frame-h .inner{padding:28px 24px;text-align:center;background:radial-gradient(#22352e,#14201c);border:2px solid #8a6a2a;box-shadow:inset 0 0 0 4px #14201c,inset 0 0 0 5px #c2a35a66}
+.frame-h .row{justify-content:center}
+.frame-h input{width:min(100%,250px)}
+.room-scene{position:relative;border:6px double var(--brass);background:#241911;width:min(100%,652px);margin:0 auto 12px}
+.room-scene img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.card{display:inline-block;min-width:2.8em;padding:8px 4px;margin:3px;background:#e6dfc8;color:#111;border-radius:4px;text-align:center;font-weight:bold}
+.row button[aria-current=page]{background:var(--wax)}
+.play{text-align:center}
+.play .row,.play .steps,.play .dice{justify-content:center}
+.dice{display:flex;align-items:center;margin:4px 0}
+.die{display:inline-block;font-size:4.5rem;line-height:1;margin-right:6px}
+.die.rolling{animation:shake .18s infinite}@keyframes shake{50%{transform:rotate(14deg) translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.die.rolling{animation:none}}
+.cups{position:relative;width:min(100%,440px);height:10.6rem;margin:10px auto;border-bottom:3px solid #8a6a2a66}
+.cupw{all:unset;position:absolute;box-sizing:border-box;width:25%;height:6.2rem;top:3.4rem;left:calc(6% + var(--s)*34%);transition:left var(--d,.5s) ease-in-out,top var(--d,.5s) ease-in-out}
+.cupc{position:absolute;inset:0;z-index:2;clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);background:linear-gradient(90deg,#7a5a1e,#c2a35a 45%,#7a5a1e);transition:transform .45s}
+.cupc::before{content:"";position:absolute;left:0;right:0;top:0;height:.7rem;background:#00000033}
+.ball{position:absolute;left:50%;bottom:.1rem;z-index:1;width:1.5rem;height:1.5rem;margin-left:-.75rem;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8a79f,var(--wax) 60%,#5a1f1a)}
+.cupw.lift .cupc{transform:translateY(-3.4rem)}
+.cups.pick .cupw{cursor:pointer}
+.cups.pick .cupw:hover .cupc,.cups.pick .cupw:focus-visible .cupc{transform:translateY(-.7rem)}
+.cups .cupw:hover,.cups .cupw:focus-visible,.cups .cupw:active{background:none;border:0;box-shadow:none}
+.cups .ball{transition:transform .45s}
+.cups.pick .cupw:hover .ball,.cups.pick .cupw:focus-visible .ball{transform:translateY(-.7rem)}
+.cupw:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.cupc,.cups .ball{transition:none}}
+dialog#howto{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
+dialog#howto::backdrop{background:#000a}
+dialog#howto h2{margin:0 0 8px}
+.sum{font-size:1.8rem;margin-left:14px;color:var(--brass)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.steps span{padding:6px 14px;border:1px solid #8a6a2a66;border-radius:3px;background:var(--panel);color:var(--dim)}
+.steps span.on{background:var(--wax);border-color:var(--brass);color:var(--ink);font-weight:bold}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:10px 0;align-items:start}
+.tables .col{display:grid;gap:10px;align-content:start}
+.rules{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.45}
+.rules caption{text-align:left;color:var(--brass);font-weight:bold;padding:2px 0 6px}
+.rules th,.rules td{border:1px solid #8a6a2a88;padding:4px 8px;text-align:left;vertical-align:top}
+.rules thead th{background:var(--panel);color:var(--brass)}
+.rules tbody th{font-weight:normal;width:44%}
+.rules tr.hi th,.rules tr.hi td{color:var(--brass);background:#2b2118}
+.hands{text-align:center;margin:8px 0}
+.card.new{animation:pop .4s}@keyframes pop{from{transform:translateY(-14px) scale(.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){.card.new{animation:none}}
+.card.red{color:#9c3b33}.card.back{background:var(--wax);color:var(--ink)}
+nav{display:grid;gap:8px}nav button[aria-current=page]{background:var(--wax)}
+aside{background:var(--panel);border:1px solid var(--brass);padding:12px}
+aside div{display:flex;justify-content:space-between}
+meter{width:100%}
+section h2{margin-top:0}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{order:1;grid-template-columns:140px 1fr;align-items:start}nav{order:2;grid-template-columns:repeat(2,1fr)}section{order:3}}
+</style>
+</head>
+<body>
+<main id="app">불러오는 중…</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const app=document.getElementById("app"),$=id=>document.getElementById(id);
+if(!window.supabase){app.textContent="서버 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하고 파일을 브라우저에서 직접 열어 주세요.";throw new Error("no supabase")}
+const sb=window.supabase.createClient("https://uktztifikbzekckgcoal.supabase.co","sb_publishable_nrInyu8c_vqxJ23caido0g_nYxHcM6H");
+const STATS={obs:"관찰",lore:"학식",talk:"화술",agi:"민첩",will:"정신력",luck:"행운"};
+const ITEMS={
+ will:{n:"찢긴 유언장",d:"‘피를 잇는 자가 아니라, 그릇이 되는 자에게.’",core:1},
+ ledger:{n:"초대객 명부",d:"70년 전 명부에도 같은 필체의 ‘그레이’ 서명이 있다.",core:1},
+ portrait:{n:"덧칠된 초상화 조각",d:"대대의 백작 얼굴 아래에는 모두 같은 눈이 있다.",core:1},
+ lamp:{n:"황동 등불",d:"관찰 판정 +10."},
+ key:{n:"은열쇠",d:"민첩 판정 +20."},
+ salts:{n:"각성제 병",d:"사용하면 이성 +15."},
+ ring:{n:"검은 인장 반지",d:"차갑다. 어딘가 불길하다."}
+};
+const ROOMS={
+ hall:{n:"현관 홀",t:"촛불 아래 늙은 집사가 당신을 맞는다.",spots:[
+  ["butler","집사에게 묻기",30,55,"집사가 작은 병을 쥐여 준다. ‘밤을 버티시려면.’","‘백작님께서는 곧 뵙게 될 겁니다.’"],
+  ["stand","장식장",75,60,"장식장에서 등불을 챙겼다."]]},
+ study:{n:"서재",t:"잉크와 곰팡이 냄새가 난다.",spots:[
+  ["desk","책상",35,65,"서랍 안에서 찢긴 유언장을 찾았다."],
+  ["shelf","금서 선반",75,35,"라틴어 주석을 읽어 냈다. ‘백작은 죽지 않는다. 옮겨 갈 뿐.’","글자가 벌레처럼 꿈틀거려 읽을 수 없다."]]},
+ dining:{n:"만찬실",t:"아무도 앉지 않은 자리에 음식이 식어 간다.",spots:[
+  ["table","상석",50,65,"접시 밑에 초대객 명부가 깔려 있다."],
+  ["hearth","벽난로",20,50,"재 속에서 은열쇠가 반짝인다.","재만 손에 묻었다."]]},
+ gallery:{n:"초상화 회랑",t:"초상화의 시선이 당신을 따라온다.",spots:[
+  ["paint","마지막 초상화",50,35,"덧칠이 벗겨지며 조각이 떨어진다."],
+  ["casket","보석함",80,68,"잠금장치가 풀리고 반지가 나온다.","잠금장치는 꿈쩍도 하지 않는다."],
+  ["floor","바닥의 반짝임",20,80,"누군가 흘린 각성제다.","빗물이었다."]]}
+};
+const ENDS={a:"진엔딩 「그레이 백작가의 그릇」: 백작은 몸을 갈아타는 존재였다. 당신은 초대장을 불태워 계승을 끊었다.",
+ b:"배드엔딩 「그레이 백작가의 후계」: 거울 속의 눈은 더 이상 당신의 것이 아니다.",
+ c:"오답: 엉뚱한 사람을 지목한 밤, 저택의 문은 영영 잠겼다.",
+ mad:"광기: 당신은 회랑에 걸린 또 하나의 초상화가 되었다."};
+const PORTRAIT_URL=""; // 두상 이미지 주소를 넣으면 액자 안에 표시됩니다.
+let state=null,room="hall",msg="",busy=false,tab="room",demo=false,bj=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+
+
+const animating=()=>(anim&&["dealing","dealer"].includes(anim.phase))||(hz&&hz.phase==="rolling")||(cup&&["show","shuffle","reveal"].includes(cup.phase));
+setInterval(async()=>{
+ if(demo||busy||!state||!state.player||animating())return;
+ const r=await sb.rpc("game",{action:"state"});
+ if(r.error||!r.data||!r.data.player||busy||animating())return;
+ const o=state.player,n=r.data.player;
+ if(o.gold===n.gold&&JSON.stringify(o.inv)===JSON.stringify(n.inv))return;
+ const invChanged=JSON.stringify(o.inv)!==JSON.stringify(n.inv);
+ state=r.data;
+ if(invChanged&&(tab==="inv"||tab==="room"||tab==="search"))return play();
+ const g=document.querySelector("aside b");if(g)g.textContent=(n.gold||0)+"골드";
+},4000);
+async function call(action,a=null,b=null,s=null){
+ if(demo){msg="둘러보기에서는 서버 기능이 동작하지 않습니다.";play();return null}
+ if(busy)return null;busy=true;
+ try{
+  const {data,error}=await sb.rpc("game",{action,a,b,s});
+  if(error){alert(error.message);return null}
+  state=data;return data;
+ }finally{busy=false}
+}
+function login(note=""){
+ app.innerHTML=`<div class="login-wrap"><div class="login-title"><h1>그레이 백작가의 ■■</h1><p>“나의 후계를 찾고자 당신을 초대합니다.”</p></div><div class="frame-h">
+ <div class="mat"><div class="inner">
+ <div class="row"><input id="uid" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디" aria-label="아이디"><input id="pw" type="password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호"></div>
+ <div class="row"><button id="in">로그인</button><button id="up">회원가입</button></div><p>${esc(note)}</p></div></div></div></div>`;
+ const auth=async up=>{
+  const id=$("uid").value.trim().toLowerCase(),password=$("pw").value;
+  if(!id)return login("아이디를 입력해 주세요.");
+  if(up&&!/^[a-z0-9_]{3,16}$/.test(id))return login("아이디는 영문 소문자, 숫자, _ 로 3~16자여야 합니다.");
+  if(up&&password.length<6)return login("비밀번호는 6자 이상이어야 합니다.");
+  const cred={email:id.includes("@")?id:id+"@greyhouse.example.com",password};
+  const {data,error}=up?await sb.auth.signUp(cred):await sb.auth.signInWithPassword(cred);
+  if(error){
+   const m=error.message;
+   return login(/fetch/i.test(m)?"서버에 연결하지 못했습니다. 대화창 미리보기가 아니라 내려받은 파일을 브라우저로 직접 열었는지, 광고 차단 기능이 꺼져 있는지 확인해 주세요."
+    :/already registered|already been registered/i.test(m)?"이미 사용 중인 아이디입니다."
+    :/invalid login/i.test(m)?"아이디 또는 비밀번호가 올바르지 않습니다."
+    :/email not confirmed/i.test(m)?"가입 확인이 필요한 상태입니다. 관리자에게 문의해 주세요."
+    :m);
+  }
+  if(!data.session)return login("가입은 되었지만 바로 로그인되지 않았습니다. 관리자에게 문의해 주세요.");
+  start();
+ };
+ $("in").onclick=()=>auth(false);$("up").onclick=()=>auth(true);
+}
+async function start(){
+ try{sb.rpc("touch").then(()=>{},()=>{})}catch(e){}
+ if(!await call("state"))return login("서버에 연결하지 못했습니다.");
+ state.player?play():create();
+}
+function create(){
+ const s={};for(const k in STATS)s[k]=20;let name="",code="";
+ const draw=()=>{
+  const left=300-Object.values(s).reduce((x,y)=>x+y,0);
+  app.innerHTML=`<h1>손님 정보</h1><div class="row"><input id="name" maxlength="12" placeholder="캐릭터 이름" value="${esc(name)}"><input id="code" placeholder="초대 코드" value="${esc(code)}"></div><p>남은 점수 ${left} / 180 (각 20~80, 모두 쓰지 않아도 됩니다)</p>`+
+  Object.keys(STATS).map(k=>`<div class="row"><span style="width:4em">${STATS[k]}</span><button data-k="${k}" data-v="-5" ${s[k]<=20?"disabled":""}>−</button><b>${s[k]}</b><button data-k="${k}" data-v="5" ${s[k]>=80||!left?"disabled":""}>+</button></div>`).join("")+
+  `<button id="ok">이 캐릭터로 시작</button>`;
+  $("name").oninput=e=>name=e.target.value;$("code").oninput=e=>code=e.target.value;
+  app.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{s[b.dataset.k]+=+b.dataset.v;draw()});
+  $("ok").onclick=async()=>{if(await call("create",name,code.trim(),s)){msg="초대장을 들고 저택의 문을 넘었다.";play()}};
+ };
+ draw();
+}
+const lossText=r=>r.loss?`\n이성 −${r.loss}`:"";
+async function investigate(sp){
+ const [id,,,,ok,no]=sp;
+ if(state.player.done.includes(id)){msg="더 살펴볼 것은 없다.";return play()}
+ const r=await call("investigate",id);if(!r)return;
+ msg=(r.roll?`[판정] 목표 ${r.target} / 주사위 ${r.roll} → ${r.ok?"성공":"실패"}\n`:"")+(r.ok?ok:no)+(r.got?`\n‘${ITEMS[r.got].n}’ 획득.`:"")+lossText(r);
+ play();
+}
+async function logout(){if(!demo)await sb.auth.signOut();demo=false;state=null;msg="";room="hall";tab="room";login()}
+const MENU={room:"객실",reward:"식사 참석",inv:"소지품",game:"카지노",shop:"상점",search:"조사하기"};
+const kstDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Seoul"});
+function rewardView(p){
+ const done=p.last_claim===kstDay();
+ return `<h2>식사 참석</h2><p>하루에 한 번 식사에 참석하면 품위 유지비로 10골드를 받습니다.</p><p>소지금 <b>${p.gold||0}골드</b></p><button id="claim">${done?"오늘 식사에 참석함":"식사에 참석하기 (10골드)"}</button>`;
+}
+async function claim(){
+ if(state&&state.player&&state.player.last_claim===kstDay()){alert("다음날 다시 방문해주세요.");return}
+ if(demo){msg="둘러보기에서는 서버 기능이 동작하지 않습니다.";return play()}
+ if(busy)return;busy=true;
+ let res;
+ try{res=await sb.rpc("claim_reward")}finally{busy=false}
+ if(res.error){msg="식사에 참석하지 못했습니다. "+res.error.message;return play()}
+ if(await call("state")){if(!res.data.claimed){alert("다음날 다시 방문해주세요.");return play()}msg="식사에 참석했습니다. 품위 유지비 10골드를 받았습니다.";play()}
+}
+const card=(c,fresh)=>`<span class="card ${Math.floor(c/13)%2?"red":""} ${fresh?"new":""}">${"A,2,3,4,5,6,7,8,9,10,J,Q,K".split(",")[c%13]}${"♠♥♦♣"[Math.floor(c/13)]}</span>`;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const total=h=>{let s=0,a=0;for(const c of h){s+=Math.min(c%13+1,10);if(c%13===0)a++}return a&&s+10<=21?s+10:s};
+let anim=null,animId=0,casino="bj",hz=null,hzId=0,cup=null,cupId=0,cupLv=1,cupBet=10;
+function bjResume(){
+ const b=bj;
+ if(!b||b.status==="none"){anim=null;return}
+ anim=b.status==="play"?{pc:b.player,dc:b.dealer,hole:true,phase:"choose",bet:b.bet,fresh:""}:null;
+}
+async function bjCall(action,bet=null){
+ if(demo){msg="둘러보기에서는 서버 기능이 동작하지 않습니다.";return play()}
+ if(busy)return;busy=true;
+ let res;
+ try{res=await sb.rpc("blackjack",{action,p_bet:bet})}finally{busy=false}
+ if(res.error){msg=res.error.message;return play()}
+ const b=bj=res.data;msg="";
+ state.player.gold=b.status==="done"?b.gold-b.payout:b.gold;
+ bjAnimate(b,action);
+}
+async function bjAnimate(b,kind){
+ const id=++animId;
+ const go=async(ms,fn)=>{await sleep(ms);if(id!==animId||tab!=="game")return false;fn();play();return true};
+ if(kind==="start")anim={pc:[],dc:[],hole:false,phase:"dealing",bet:b.bet,fresh:""};
+ else anim.phase=kind==="hit"?"dealing":"dealer";
+ play();
+ if(kind==="start"){
+  if(!await go(400,()=>{anim.pc=[b.player[0]];anim.fresh="p0"}))return;
+  if(!await go(600,()=>{anim.dc=[b.dealer[0]];anim.fresh="d0"}))return;
+  if(!await go(600,()=>{anim.pc=b.player.slice(0,2);anim.fresh="p1"}))return;
+  if(!await go(600,()=>{anim.hole=true;anim.fresh=""}))return;
+ }else if(kind==="hit"){
+  if(!await go(500,()=>{anim.pc=b.player;anim.fresh="p"+(b.player.length-1)}))return;
+ }
+ if(b.status==="play"){anim.phase="choose";return play()}
+ anim.phase="dealer";play();
+ if(!await go(900,()=>{anim.hole=false;anim.dc=b.dealer.slice(0,2);anim.fresh="d1"}))return;
+ for(let i=2;i<b.dealer.length;i++)if(!await go(900,()=>{anim.dc=b.dealer.slice(0,i+1);anim.fresh="d"+i}))return;
+ await go(800,()=>{anim.phase="result";anim.result=b;anim.fresh="";state.player.gold=b.gold});
+}
+const bjText=b=>({win:b.ptotal===21?`21점 승리! 배팅 금액의 2.5배(${b.payout}골드)를 받았습니다.`:`승리! 배팅 금액의 2배(${b.payout}골드)를 받았습니다.`,push:"푸시(무승부). 배팅 금액을 돌려받았습니다.",lose:b.ptotal>21?"21점을 넘겼습니다. 배팅 금액을 잃었습니다.":"패배. 배팅 금액을 잃었습니다."}[b.result]||"");
+const tbl=(cap,head,rows)=>`<table class="rules"><caption>${cap}</caption>${head?`<thead><tr>${head.map(x=>`<th scope="col">${x}</th>`).join("")}</tr></thead>`:""}<tbody>${rows.map(r=>`<tr${r[2]?` class="${r[2]}"`:""}><th scope="row">${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</tbody></table>`;
+const BET=tbl("베팅 금액",null,[["최대 베팅","20골드"]]);
+const BJ_PAY=tbl("배당",["결과","배당"],[["플레이어 승","베팅 금액 2배 획득"],["플레이어 특별 배당 (21점 승)","베팅 금액 2.5배 획득","hi"],["딜러 승","베팅 금액 상실"],["동점","베팅 금액 반환"]]);
+const BJ_DEALER=tbl("딜러 조건",["상황","딜러 행동"],[["카드 배분","2장 중 1장은 뒷면, 플레이어 차례가 끝나면 공개"],["16점 이하","카드를 한 장 더 뽑음"],["17점 이상","멈춤 (A를 11점으로 센 17점 포함)"],["21점 초과","딜러 패배, 플레이어 승"],["A (에이스)","21점을 넘지 않으면 11점, 넘으면 1점"]]);
+const HZ_PAY=tbl("배당",["결과","배당"],[["승리","베팅 금액 2배 획득"],["패배","베팅 금액 상실"]]);
+const HZ_RULE=tbl("승패 조건",["굴림","결과"],[["첫 굴림 7 또는 11","즉시 승리"],["첫 굴림 2, 3, 12","즉시 패배"],["첫 굴림 4, 5, 6, 8, 9, 10","그 숫자가 '포인트'가 되고 계속 굴림"],["포인트가 먼저 나옴","승리"],["7이 먼저 나옴","패배"]]);
+const joined={bj:false,hz:false,cup:false};
+const casinoActive=k=>k==="bj"?!!anim:k==="hz"?!!hz:!!cup;
+const howHtml={},GAME_NAME={bj:"블랙잭",hz:"해저드",cup:"컵 찾기"};
+function openHow(k){
+ let d=document.getElementById("howto");
+ if(!d){
+  document.body.insertAdjacentHTML("beforeend",'<dialog id="howto" aria-labelledby="howtitle"><h2 id="howtitle"></h2><div id="howbody"></div><div class="row" style="justify-content:center"><button id="howclose" type="button">닫기</button></div></dialog>');
+  d=document.getElementById("howto");
+  document.getElementById("howclose").onclick=()=>d.close();
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+ }
+ document.getElementById("howtitle").textContent=GAME_NAME[k]+" 게임 방법";
+ document.getElementById("howbody").innerHTML=howHtml[k]||"";
+ if(!d.open)d.showModal();
+}
+function gate(k,tables,playHtml){
+ howHtml[k]=tables;
+ if(joined[k]||casinoActive(k))return `<div class="play"><div class="row"><button id="how" type="button">게임 방법</button></div></div>${playHtml}`;
+ return `${tables}<div class="play"><div class="row"><button id="join">게임 참석</button></div></div>`;
+}
+function bjView(){
+ const a=anim,names=["배팅","카드 배분","플레이어 선택","딜러 진행","승패 결정"];
+ const ph=a?{dealing:2,choose:3,dealer:4,result:5}[a.phase]:1;
+ const steps=`<p class="steps" aria-label="진행 단계">${names.map((n,i)=>`<span class="${i+1===ph?"on":""}" ${i+1===ph?'aria-current="step"':""}>${n}</span>`).join("")}</p>`;
+ let table="",ctl="",res="";
+ if(a){
+  const c=(arr,k)=>arr.map((x,i)=>card(x,a.fresh===k+i)).join("");
+  table=`<div class="hands"><p>딜러 ${a.hole||!a.dc.length?"":`(${total(a.dc)}점)`}<br>${c(a.dc,"d")}${a.hole?'<span class="card back">?</span>':""}</p><p>플레이어 ${a.pc.length?`(${total(a.pc)}점)`:""} · 배팅 ${a.bet}골드<br>${c(a.pc,"p")}</p></div>`;
+  if(a.phase==="choose")ctl=`<div class="row"><button data-b="hit">히트</button><button data-b="stand">스탠드</button></div>`;
+  if(a.phase==="result")res=`<p><b>${bjText(a.result)}</b></p><div class="row"><button id="again">다시 하기</button></div>`;
+ }
+ const betUi=!a?`<div class="row"><label>배팅 <input id="bet" type="number" min="1" max="20" value="10" style="width:5em"></label><button id="deal">카드 받기</button></div>`:"";
+ return gate("bj",`<div class="tables"><div class="col">${BET}${BJ_PAY}</div>${BJ_DEALER}</div>`,`<div class="play">${steps}${table}${ctl}${res}${betUi}</div>`);
+}
+const DICE="⚀⚁⚂⚃⚄⚅",rsum=r=>r[0]+r[1];
+function hzResume(b){
+ if(!b||b.status!=="play"){hz=null;return}
+ hz={phase:"point",bet:b.bet,faces:b.rolls[b.rolls.length-1],rolls:b.rolls,point:b.point,res:null};
+ casino="hz";
+}
+async function hzCall(action,bet=null){
+ if(busy)return;busy=true;
+ let res;
+ try{res=await sb.rpc("hazard",{action,p_bet:bet})}finally{busy=false}
+ if(res.error){msg=res.error.message;return play()}
+ const b=res.data;msg="";
+ state.player.gold=b.status==="done"?b.gold-b.payout:b.gold;
+ hzAnimate(b,action);
+}
+async function hzAnimate(b,kind){
+ const id=++hzId,last=b.rolls[b.rolls.length-1],prevPoint=kind==="start"?null:(hz?hz.point:null);
+ const alive=()=>id===hzId&&tab==="game"&&casino==="hz";
+ hz={phase:"rolling",bet:b.bet,faces:[1,1],rolls:b.rolls.slice(0,-1),point:prevPoint,res:null};
+ play();
+ for(let i=0;i<9;i++){
+  await sleep(90);if(!alive())return;
+  hz.faces=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];play();
+ }
+ await sleep(150);if(!alive())return;
+ hz.faces=last;hz.rolls=b.rolls;hz.point=b.point;
+ if(b.status==="done"){hz.phase="result";hz.res=b;state.player.gold=b.gold}else hz.phase="point";
+ play();
+}
+const hzText=b=>{
+ const first=b.rolls.length===1,s=rsum(b.rolls[b.rolls.length-1]);
+ return b.result==="win"
+  ?(first?`첫 굴림 ${s}! `:`포인트(${b.point})가 먼저 나왔습니다! `)+`승리! 배팅 금액의 2배(${b.payout}골드)를 받았습니다.`
+  :(first?`첫 굴림 ${s}. `:`포인트(${b.point})보다 7이 먼저 나왔습니다. `)+"패배. 배팅 금액을 잃었습니다.";
+};
+function hazardView(){
+ const t=hz,names=["배팅","첫 굴림","포인트 굴리기","결과"];
+ const ph=!t?1:t.phase==="rolling"?(t.rolls.length?3:2):t.phase==="point"?3:4;
+ const steps=`<p class="steps" aria-label="진행 단계">${names.map((n,i)=>`<span class="${i+1===ph?"on":""}" ${i+1===ph?'aria-current="step"':""}>${n}</span>`).join("")}</p>`;
+ let body="";
+ if(!t){
+  body=`<div class="row"><label>배팅 <input id="hzbet" type="number" min="1" max="20" value="10" style="width:5em"></label><button id="hzstart">첫 굴림</button></div>`;
+ }else{
+  const rolling=t.phase==="rolling",s=rsum(t.faces);
+  body=`<p>배팅 ${t.bet}골드${t.point?` · 포인트 <b>${t.point}</b> (포인트가 먼저 나오면 승리, 7이 먼저 나오면 패배)`:""}</p>
+  <p class="dice" role="img" aria-label="${rolling?"주사위를 굴리는 중":`주사위 ${t.faces[0]}, ${t.faces[1]} (합 ${s})`}">${t.faces.map(f=>`<span class="die ${rolling?"rolling":""}">${DICE[f-1]}</span>`).join("")}${rolling?"":`<span class="sum">${s}</span>`}</p>
+  ${t.rolls.length?`<p class="dim">굴림 기록: ${t.rolls.map(rsum).join(" → ")}</p>`:""}`;
+  if(t.phase==="point")body+=`<div class="row"><button data-h="roll">다시 굴리기</button></div>`;
+  if(t.phase==="result")body+=`<p><b>${hzText(t.res)}</b></p><div class="row"><button id="hzagain">다시 하기</button></div>`;
+ }
+ return gate("hz",`<div class="tables"><div class="col">${BET}${HZ_PAY}</div>${HZ_RULE}</div>`,`<div class="play">${steps}${body}</div>`);
+}
+
+const LV={1:{n:"느림",ms:325,gap:60,mult:"1.5"},2:{n:"보통",ms:240,gap:40,mult:"2"},3:{n:"빠름",ms:155,gap:25,mult:"2.5"}};
+const CUP_PAY=tbl("배당",["결과","배당"],[["1단계 성공 (느림)","베팅 금액 1.5배 획득"],["2단계 성공 (보통)","베팅 금액 2배 획득"],["3단계 성공 (빠름)","베팅 금액 2.5배 획득"],["실패","베팅 금액 상실"],["소수점","1골드 미만은 버림"]]);
+const CUP_RULE=tbl("진행 방법",["단계","내용"],[["공 확인","공이 든 컵이 잠시 열립니다"],["컵 섞기","컵이 자리를 바꿉니다 (1단계 6회, 2단계 9회, 3단계 12회)"],["컵 선택","공이 있다고 생각하는 컵을 직접 클릭"]]);
+const cupStep=n=>app.querySelectorAll(".steps span").forEach((e,i)=>{e.classList.toggle("on",i+1===n);if(i+1===n)e.setAttribute("aria-current","step");else e.removeAttribute("aria-current")});
+const cupSay=t=>{const e=$("cupsay");if(e)e.textContent=t};
+const cupEl=k=>app.querySelector(`.cupw[data-k="${k}"]`);
+const cupText=b=>b.result==="win"?`${b.level}단계 성공! 배팅 금액의 ${LV[b.level].mult}배(${b.payout}골드)를 받았습니다.`:"공이 없는 컵이었습니다. 배팅 금액을 잃었습니다.";
+function cupResume(b){
+ if(!b||b.status!=="play"){cup=null;return}
+ cup={phase:"choose",level:b.level,bet:b.bet,slotOf:[0,1,2],ballId:null,pick:null,res:null,resumed:true};
+ casino="cup";
+}
+async function cupStart(bet){
+ if(busy)return;busy=true;
+ let res;
+ try{res=await sb.rpc("cup",{action:"start",p_bet:bet,p_level:cupLv})}finally{busy=false}
+ if(res.error){msg=res.error.message;return play()}
+ cupBet=bet;msg="";state.player.gold=res.data.gold;
+ cupAnimate(res.data);
+}
+async function cupAnimate(b){
+ const id=++cupId,L=LV[b.level],alive=()=>id===cupId&&tab==="game"&&casino==="cup";
+ cup={phase:"show",level:b.level,bet:b.bet,slotOf:[0,1,2],ballId:b.start,pick:null,res:null};
+ play();
+ await sleep(80);if(!alive())return;
+ cupEl(b.start).classList.add("lift");
+ await sleep(900);if(!alive())return;
+ cupEl(b.start).classList.remove("lift");
+ await sleep(350);if(!alive())return;
+ cup.phase="shuffle";cupStep(3);
+ const n=b.swaps.length;
+ for(let i=0;i<n;i++){
+  cupSay(`컵이 섞입니다… (${i+1}/${n})`);
+  const [a,c]=b.swaps[i],ka=cup.slotOf.indexOf(a),kc=cup.slotOf.indexOf(c);
+  cup.slotOf[ka]=c;cup.slotOf[kc]=a;
+  const ea=cupEl(ka),ec=cupEl(kc);
+  ea.style.setProperty("--s",c);ea.style.top="2.2rem";
+  ec.style.setProperty("--s",a);ec.style.top="4.2rem";
+  await sleep(L.ms*0.55);if(!alive())return;
+  ea.style.top="";ec.style.top="";
+  await sleep(L.ms*0.45+L.gap);if(!alive())return;
+ }
+ cup.phase="choose";play();
+}
+async function cupPick(slot){
+ if(busy||!cup||cup.phase!=="choose")return;busy=true;
+ let res;
+ try{res=await sb.rpc("cup",{action:"pick",p_pick:slot})}finally{busy=false}
+ if(res.error){msg=res.error.message;return play()}
+ const b=res.data,id=++cupId,alive=()=>id===cupId&&tab==="game"&&casino==="cup";
+ state.player.gold=b.gold-b.payout;msg="";
+ const pk=cup.slotOf.indexOf(slot),bk=cup.slotOf.indexOf(b.ball);
+ cup.phase="reveal";cup.pick=pk;cup.ballId=bk;
+ play();
+ await sleep(80);if(!alive())return;
+ cupEl(pk).classList.add("lift");
+ if(bk!==pk){await sleep(900);if(!alive())return;cupEl(bk).classList.add("lift")}
+ await sleep(900);if(!alive())return;
+ cup.phase="result";cup.res=b;state.player.gold=b.gold;
+ play();
+}
+function cupView(){
+ const c=cup,ph=!c?1:{show:2,shuffle:3,choose:4,reveal:5,result:5}[c.phase];
+ const names=["배팅","공 확인","컵 섞기","컵 선택","결과"];
+ const steps=`<p class="steps" aria-label="진행 단계">${names.map((n,i)=>`<span class="${i+1===ph?"on":""}" ${i+1===ph?'aria-current="step"':""}>${n}</span>`).join("")}</p>`;
+ const slotOf=c?c.slotOf:[0,1,2],pos=["왼쪽","가운데","오른쪽"],pick=!!c&&c.phase==="choose";
+ const order=[0,1,2].sort((x,y)=>slotOf[x]-slotOf[y]);
+ const lvl=c?c.level:cupLv;
+ const cups=order.map(k=>{
+  const lift=c&&c.phase==="result"&&(k===c.pick||k===c.ballId)?" lift":"";
+  const inner=`${c&&c.ballId===k?'<span class="ball"></span>':""}<span class="cupc"></span>`;
+  return pick?`<button class="cupw" data-k="${k}" data-slot="${slotOf[k]}" style="--s:${slotOf[k]}" aria-label="${pos[slotOf[k]]} 컵">${inner}</button>`
+   :`<div class="cupw${lift}" data-k="${k}" style="--s:${slotOf[k]}">${inner}</div>`;
+ }).join("");
+ const say=!c?"난이도를 고르고 시작하세요."
+  :c.phase==="show"?"공의 위치를 기억하세요!"
+  :c.phase==="choose"?(c.resumed?"진행 중이던 게임입니다. 공이 든 컵을 클릭하세요.":"공이 든 컵을 클릭하세요.")
+  :c.phase==="reveal"?"컵을 엽니다…"
+  :c.phase==="result"?cupText(c.res):"";
+ let ui="";
+ if(!c)ui=`<div class="row">${[1,2,3].map(n=>`<button data-lv="${n}" ${n===cupLv?'aria-current="page"':""}>${n}단계 · ${LV[n].n} · ${LV[n].mult}배</button>`).join("")}</div>
+  <div class="row"><label>배팅 <input id="cupbet" type="number" min="1" max="20" value="${cupBet}" style="width:5em"></label><button id="cupstart">컵 섞기 시작</button></div>`;
+ if(c&&c.phase==="result")ui=`<div class="row"><button id="cupagain">다시 하기</button></div>`;
+ return gate("cup",`<div class="tables"><div class="col">${BET}${CUP_PAY}</div>${CUP_RULE}</div>`,`<div class="play">${steps}
+ ${c?`<p>배팅 ${c.bet}골드 · ${c.level}단계 (${LV[c.level].n}, ${LV[c.level].mult}배)</p>`:""}
+ <div class="cups${pick?" pick":""}" role="group" aria-label="컵 3개" style="--d:${LV[lvl].ms}ms">${cups}</div>
+ <p id="cupsay" aria-live="polite"><b>${say}</b></p>${ui}</div>`);
+}
+function gameView(){
+ const lock=(anim&&["dealing","dealer"].includes(anim.phase))||(hz&&hz.phase==="rolling")||(cup&&["show","shuffle","reveal"].includes(cup.phase));
+ const sel=`<div class="row">${[["bj","블랙잭"],["hz","해저드"],["cup","컵 찾기"]].map(([k,n])=>`<button data-c="${k}" ${k===casino?'aria-current="page"':""} ${lock?"disabled":""}>${n}</button>`).join("")}</div>`;
+ return `<h2>카지노</h2>${sel}${casino==="cup"?cupView():casino==="hz"?hazardView():bjView()}`;
+}
+const soon=(t,d)=>`<h2>${t}</h2><p>${d}</p><p class="dim">준비 중입니다.</p>`;
+const ROOM_SVG=`<img src="data:image/png;base64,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" width="320" height="240" alt="객실: 위쪽 가운데 커튼 달린 큰 창문, 왼쪽 침대, 오른쪽 책상과 옷장, 가운데 카펫">`;
+function roomView(p){
+ const total=Object.values(ROOMS).reduce((n,r)=>n+r.spots.length,0);
+ const noReward=p.last_claim!==kstDay();
+ return `<h2>객실</h2><div class="room-scene">${ROOM_SVG}</div><p>당신에게 내어진 손님방이다. 창밖에는 안개가 깔려 있고, 탁자 위에는 백작의 초대장이 놓여 있다.</p>
+ <p class="dim">조사한 곳 ${p.done.length} / ${total} · 소지품 ${p.inv.length}개 · 소지금 ${p.gold||0}골드</p>
+ ${noReward?`<p>오늘의 식사에 아직 참석하지 않았습니다.</p>`:""}
+ <div class="row"><button data-t="search">저택 조사하기</button><button data-t="inv">소지품 보기</button>${noReward?'<button data-t="reward">식사에 참석하기</button>':""}</div>`;
+}
+function searchView(p){
+ const R=ROOMS[room],core=["will","ledger","portrait"].every(i=>p.inv.includes(i));
+ return `<div class="row">${Object.keys(ROOMS).map(k=>`<button data-r="${k}" ${k===room?"disabled":""}>${ROOMS[k].n}</button>`).join("")}</div>
+ <div class="scene">${R.spots.map((s,i)=>`<button data-s="${i}" style="left:${s[2]}%;top:${s[3]}%">${p.done.includes(s[0])?"✓ ":""}${s[1]}</button>`).join("")}</div>
+ <p class="dim">${R.t}</p>
+ ${core?`<h3>백작의 정체는?</h3><div class="row"><button data-j="a">몸을 옮겨 다니는 존재</button><button data-j="b">후계를 원하는 병든 노인</button><button data-j="c">백작 행세를 하는 집사</button></div>`:""}`;
+}
+function invView(p){
+ const gifts=p.inv.filter(i=>!ITEMS[i].core).map(i=>`<option value="${i}">${ITEMS[i].n}</option>`).join("");
+ return `<h2>소지품</h2>${p.inv.map(i=>`<div class="row"><b>${ITEMS[i].n}</b><span class="dim">${ITEMS[i].d}</span>${i==="salts"?"<button data-u>사용</button>":""}</div>`).join("")||"<p>아직 아무것도 없다. ‘조사하기’에서 찾아보세요.</p>"}
+ <h3>양도</h3>${gifts&&state.others.length?`<div class="row"><select id="item">${gifts}</select><select id="to">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select><button id="send">보내기</button></div>`:`<p class="dim">보낼 물건과 다른 캐릭터가 있어야 합니다.</p>`}
+ <div class="row"><button id="ref">우편 확인</button>${state.mail?`<button id="mail">우편 받기 (${state.mail})</button>`:""}</div>`;
+}
+function play(){
+ const p=state.player;
+ if(p.ending){
+  app.innerHTML=`<h1>이야기의 끝</h1><div class="box">${ENDS[p.ending]}</div><div class="row"><button id="re">처음부터 다시</button><button id="out">로그아웃</button></div>`;
+  $("re").onclick=async()=>{if(await call("reset")){msg="다시 저택의 문 앞이다.";room="hall";tab="room";play()}};
+  $("out").onclick=logout;return;
+ }
+ const view={
+  room:()=>roomView(p),
+  reward:()=>rewardView(p),
+  inv:()=>invView(p),
+  game:()=>gameView(),
+  shop:()=>soon("상점","조사에 도움이 되는 물건을 삽니다."),
+  search:()=>searchView(p)
+ }[tab]();
+ app.innerHTML=`<div class="top"><b>그레이 백작가의 ■■</b><button id="out">로그아웃</button></div>
+ <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${PORTRAIT_URL?`<img src="${esc(PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#3a4a42"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#3a4a42"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p></div><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>이성</span><span>${p.san}</span></div><meter min="0" max="100" value="${p.san}"></meter>
+ ${Object.keys(STATS).map(k=>`<div><span>${STATS[k]}</span><b>${p.stats[k]}</b></div><meter min="0" max="80" value="${p.stats[k]}"></meter>`).join("")}</aside></div>
+ <section>${view}${msg?`<div class="box" aria-live="polite">${esc(msg)}</div>`:""}</section>
+ <nav aria-label="메뉴">${Object.keys(MENU).map(k=>`<button data-t="${k}" ${k===tab?'aria-current="page"':""}>${MENU[k]}</button>`).join("")}</nav></div>`;
+ const all=(q,f)=>app.querySelectorAll(q).forEach(b=>b.onclick=()=>f(b.dataset));
+ all("[data-t]",async d=>{animId++;hzId++;cupId++;tab=d.t;msg="";hz=null;cup=null;joined.bj=joined.hz=joined.cup=false;if(!demo){const rs=await sb.rpc("game",{action:"state"});if(!rs.error&&rs.data&&rs.data.player)state=rs.data}if(tab==="game"&&!demo){const r=await sb.rpc("blackjack",{action:"state"});if(!r.error){bj=r.data;state.player.gold=bj.gold;bjResume()}const z=await sb.rpc("hazard",{action:"state"});if(!z.error){state.player.gold=z.data.gold;hzResume(z.data)}const cp=await sb.rpc("cup",{action:"state"});if(!cp.error){state.player.gold=cp.data.gold;cupResume(cp.data)}}play()});
+ all("[data-b]",d=>bjCall(d.b));
+ if($("again"))$("again").onclick=()=>{animId++;anim=null;msg="";joined.bj=true;play()};
+ if($("join"))$("join").onclick=()=>{joined[casino]=true;play()};
+ if($("how"))$("how").onclick=()=>openHow(casino);
+ if($("deal"))$("deal").onclick=()=>bjCall("start",+$("bet").value);
+ all("[data-c]",d=>{casino=d.c;msg="";joined.bj=joined.hz=joined.cup=false;if(hz&&hz.phase==="result")hz=null;if(cup&&cup.phase==="result")cup=null;if(anim&&anim.phase==="result")anim=null;play()});
+ all("[data-h]",d=>hzCall(d.h));
+ all("[data-lv]",d=>{cupLv=+d.lv;const i=$("cupbet");if(i)cupBet=+i.value||10;play()});
+ all("[data-slot]",d=>cupPick(+d.slot));
+ if($("cupstart"))$("cupstart").onclick=()=>cupStart(+$("cupbet").value);
+ if($("cupagain"))$("cupagain").onclick=()=>{cupId++;cup=null;msg="";joined.cup=true;play()};
+ if($("hzstart"))$("hzstart").onclick=()=>hzCall("start",+$("hzbet").value);
+ if($("hzagain"))$("hzagain").onclick=()=>{hzId++;hz=null;msg="";joined.hz=true;play()};
+ all("[data-r]",d=>{room=d.r;msg=ROOMS[room].n+"에 들어섰다.";play()});
+ all("[data-s]",d=>investigate(ROOMS[room].spots[d.s]));
+ all("[data-u]",async()=>{if(await call("use")){msg="정신이 맑아진다.";play()}});
+ all("[data-j]",async d=>{if(await call("judge",d.j))play()});
+ $("out").onclick=logout;
+ if($("claim"))$("claim").onclick=claim;
+ if($("ref"))$("ref").onclick=async()=>{if(await call("state")){msg=state.mail?"우편이 도착해 있다.":"새 우편은 없다.";play()}};
+ if($("send"))$("send").onclick=async()=>{const i=$("item").value,to=$("to").value;if(await call("send",i,to)){msg=`${to}에게 ‘${ITEMS[i].n}’을(를) 보냈다.`;play()}};
+ if($("mail"))$("mail").onclick=async()=>{const r=await call("receive");if(r){msg=(r.got?`‘${ITEMS[r.got].n}’을(를) 받았다.`:"우편함이 비어 있다.")+lossText(r);play()}};
+}
+sb.auth.getSession().then(({data})=>data.session?start():login());
+</script>
+</body>
+</html>

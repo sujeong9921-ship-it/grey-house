@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>그레이 백작가의 ■■ · 관리자 시트</title>
+<style>
+:root{--bg:#14201c;--panel:#1d2c27;--ink:#e6dfc8;--dim:#9fae9f;--wax:#9c3b33;--brass:#c2a35a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Nanum Myeongjo",Batang,serif}
+main{max-width:1100px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0}
+button,input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--brass);border-radius:3px;padding:6px 12px}
+button{cursor:pointer}button:hover:not(:disabled),button:focus-visible{background:var(--wax)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #8a6a2a66;padding-bottom:8px}
+.dim{color:var(--dim)}
+.login{max-width:360px;margin:12vh auto;display:grid;gap:8px}
+.login input{width:100%}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{border:1px solid #8a6a2a66;padding:6px 8px;text-align:left;vertical-align:middle}
+th{background:var(--panel);color:var(--brass)}
+td.gold input{width:8em}
+.items{display:flex;flex-wrap:wrap;gap:4px 12px}
+.items label{white-space:nowrap;cursor:pointer}
+tr.dirty{background:#2b2a1d}
+.badge{display:block;color:var(--brass);font-size:.8em}
+th,td:last-child button{white-space:nowrap}
+.badge[hidden]{display:none}
+td.seen{white-space:nowrap;font-size:.9em}
+.err{color:#e8a79f;min-height:1.6em}
+@media(max-width:760px){td.gold input{width:6em}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=window.supabase.createClient("https://uktztifikbzekckgcoal.supabase.co","sb_publishable_nrInyu8c_vqxJ23caido0g_nYxHcM6H");
+const ITEMS={will:"찢긴 유언장",ledger:"초대객 명부",portrait:"덧칠된 초상화 조각",lamp:"황동 등불",key:"은열쇠",salts:"각성제 병",ring:"검은 인장 반지"};
+const $=id=>document.getElementById(id),app=$("app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let rows=new Map(),timer=null,polling=false;
+
+function login(note=""){
+ clearInterval(timer);
+ app.innerHTML=`<div class="login"><h1>관리자 시트</h1>
+ <input id="uid" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="아이디" aria-label="아이디">
+ <input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
+ <button id="in">로그인</button><p class="err" aria-live="polite">${esc(note)}</p></div>`;
+ const go=async()=>{
+  const id=$("uid").value.trim().toLowerCase(),password=$("pw").value;
+  if(!id)return login("아이디를 입력해 주세요.");
+  const {error}=await sb.auth.signInWithPassword({email:id.includes("@")?id:id+"@greyhouse.example.com",password});
+  if(error)return login(/fetch/i.test(error.message)?"서버에 연결하지 못했습니다. 내려받은 파일을 브라우저로 직접 열었는지 확인해 주세요.":/invalid login/i.test(error.message)?"아이디 또는 비밀번호가 올바르지 않습니다.":error.message);
+  sheet();
+ };
+ $("in").onclick=go;$("pw").onkeydown=e=>{if(e.key==="Enter")go()};
+}
+
+async function logout(){clearInterval(timer);await sb.auth.signOut();login()}
+
+function sheet(){
+ rows=new Map();
+ app.innerHTML=`<div class="top"><h1>관리자 시트</h1><div><span class="dim" id="stamp">불러오는 중…</span> <button id="ref">지금 새로고침</button> <button id="out">로그아웃</button></div></div>
+ <p class="err" id="err" aria-live="polite"></p>
+ <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">소지품</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
+ <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>`;
+ $("out").onclick=logout;$("ref").onclick=()=>refresh(true);
+ refresh(true);
+ timer=setInterval(()=>refresh(false),3000);
+}
+
+function setErr(t){const e=$("err");if(e)e.textContent=t||""}
+
+async function refresh(manual){
+ if(polling)return;polling=true;
+ try{
+  const {data,error}=await sb.rpc("admin_list");
+  if(error){
+   clearInterval(timer);
+   if(/관리자/.test(error.message)){await sb.auth.signOut();return login("관리자 권한이 없는 계정입니다.")}
+   return setErr("불러오기 실패: "+error.message);
+  }
+  setErr("");
+  const body=$("body");if(!body)return;
+  const seen=new Set();
+  for(const p of data){
+   seen.add(p.id);
+   let r=rows.get(p.id);
+   if(!r){r=makeRow(p);rows.set(p.id,r);body.appendChild(r.tr)}
+   r.base=p;
+   if(!r.dirty)fill(r,p);
+   r.ip.textContent=p.last_ip||"기록 없음";
+   r.when.textContent=p.last_seen?new Date(p.last_seen).toLocaleString("ko-KR"):"";
+  }
+  for(const [id,r] of rows)if(!seen.has(id)){r.tr.remove();rows.delete(id)}
+  const t=new Date();$("stamp").textContent="마지막 갱신 "+t.toLocaleTimeString("ko-KR");
+ }finally{polling=false}
+}
+
+function makeRow(p){
+ const tr=document.createElement("tr");
+ tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span></th>
+ <td class="gold"><input type="number" min="0" max="1000000" step="1" aria-label="소지금"></td>
+ <td><div class="items">${Object.keys(ITEMS).map(k=>`<label><input type="checkbox" value="${k}"> ${ITEMS[k]}</label>`).join("")}</div></td>
+ <td class="seen"><span class="ip"></span><br><span class="dim when"></span></td>
+ <td><button type="button" disabled>저장</button></td>`;
+ const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],ip:tr.querySelector(".ip"),when:tr.querySelector(".when"),btn:tr.querySelector("button"),badge:tr.querySelector(".badge")};
+ tr.querySelector(".nm").textContent=p.name;
+ const mark=()=>{r.dirty=true;tr.classList.add("dirty");r.badge.hidden=false;r.btn.disabled=false};
+ r.gold.oninput=mark;r.boxes.forEach(b=>b.onchange=mark);
+ r.btn.onclick=async()=>{
+  const gold=Math.floor(Number(r.gold.value));
+  if(!Number.isFinite(gold)||gold<0||gold>1000000)return setErr("소지금은 0~1,000,000 사이 숫자여야 합니다.");
+  const inv=r.boxes.filter(b=>b.checked).map(b=>b.value);
+  r.btn.disabled=true;
+  const {data,error}=await sb.rpc("admin_update",{p_id:p.id,p_gold:gold,p_inv:inv});
+  if(error){r.btn.disabled=false;return setErr("저장 실패: "+error.message)}
+  setErr("");r.dirty=false;tr.classList.remove("dirty");r.badge.hidden=true;
+  r.base={...r.base,gold:data.gold,inv:data.inv};fill(r,r.base);
+  const t=$("stamp");if(t)t.textContent=p.name+" 저장됨 "+new Date().toLocaleTimeString("ko-KR");
+ };
+ return r;
+}
+
+function fill(r,p){
+ r.tr.querySelector(".nm").textContent=p.name;
+ if(document.activeElement!==r.gold)r.gold.value=p.gold||0;
+ r.boxes.forEach(b=>b.checked=(p.inv||[]).includes(b.value));
+ r.btn.disabled=true;
+}
+
+sb.auth.getSession().then(({data})=>data.session?sheet():login()).catch(()=>login("서버에 연결하지 못했습니다. 내려받은 파일을 브라우저로 직접 열었는지 확인해 주세요."));
+</script>
+</body>
+</html>
