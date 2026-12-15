@@ -43,8 +43,8 @@ button:disabled{opacity:.4;cursor:default;background:var(--panel)}
 .die{display:inline-block;font-size:4.5rem;line-height:1;margin-right:6px}
 .die.rolling{animation:shake .18s infinite}@keyframes shake{50%{transform:rotate(14deg) translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.die.rolling{animation:none}}
-.cups{position:relative;width:min(100%,440px);height:10.6rem;margin:10px auto;border-bottom:3px solid #8a6a2a66}
-.cupw{all:unset;position:absolute;box-sizing:border-box;width:25%;height:6.2rem;top:3.4rem;left:calc(6% + var(--s)*34%);transition:left var(--d,.5s) ease-in-out,top var(--d,.5s) ease-in-out}
+.cups{position:relative;width:min(100%,520px);height:10.6rem;margin:10px auto;border-bottom:3px solid #8a6a2a66}
+.cupw{all:unset;position:absolute;box-sizing:border-box;width:var(--w,25%);height:6.2rem;top:3.4rem;left:calc(var(--m,6%) + var(--s)*var(--st,34%));transition:left var(--d,.5s) ease-in-out,top var(--d,.5s) ease-in-out}
 .cupc{position:absolute;inset:0;z-index:2;clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);background:linear-gradient(90deg,#7a5a1e,#c2a35a 45%,#7a5a1e);transition:transform .45s}
 .cupc::before{content:"";position:absolute;left:0;right:0;top:0;height:.7rem;background:#00000033}
 .ball{position:absolute;left:50%;bottom:.1rem;z-index:1;width:1.5rem;height:1.5rem;margin-left:-.75rem;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e8a79f,var(--wax) 60%,#5a1f1a)}
@@ -260,7 +260,8 @@ const HZ_PAY=tbl("배당",["결과","배당"],[["승리","베팅 금액 2배 획
 const HZ_RULE=tbl("승패 조건",["굴림","결과"],[["첫 굴림 7 또는 11","즉시 승리"],["첫 굴림 2, 3, 12","즉시 패배"],["첫 굴림 4, 5, 6, 8, 9, 10","그 숫자가 '포인트'가 되고 계속 굴림"],["포인트가 먼저 나옴","승리"],["7이 먼저 나옴","패배"]]);
 const joined={bj:false,hz:false,cup:false};
 const casinoActive=k=>k==="bj"?!!anim:k==="hz"?!!hz:!!cup;
-const howHtml={},GAME_NAME={bj:"블랙잭",hz:"해저드",cup:"컵 찾기"};
+const CUP_NAME="컵 찾기";
+const howHtml={},GAME_NAME={bj:"블랙잭",hz:"해저드",cup:CUP_NAME};
 function openHow(k){
  let d=document.getElementById("howto");
  if(!d){
@@ -345,16 +346,18 @@ function hazardView(){
  return gate("hz",`<div class="tables"><div class="col">${BET}${HZ_PAY}</div>${HZ_RULE}</div>`,`<div class="play">${steps}${body}</div>`);
 }
 
-const LV={1:{n:"느림",ms:325,gap:60,mult:"1.5"},2:{n:"보통",ms:240,gap:40,mult:"2"},3:{n:"빠름",ms:155,gap:25,mult:"2.5"}};
-const CUP_PAY=tbl("배당",["결과","배당"],[["1단계 성공 (느림)","베팅 금액 1.5배 획득"],["2단계 성공 (보통)","베팅 금액 2배 획득"],["3단계 성공 (빠름)","베팅 금액 2.5배 획득"],["실패","베팅 금액 상실"],["소수점","1골드 미만은 버림"]]);
-const CUP_RULE=tbl("진행 방법",["단계","내용"],[["공 확인","공이 든 컵이 잠시 열립니다"],["컵 섞기","컵이 자리를 바꿉니다 (1단계 6회, 2단계 9회, 3단계 12회)"],["컵 선택","공이 있다고 생각하는 컵을 직접 클릭"]]);
+const LV={1:{n:"느림",ms:325,gap:60,mult:"1.5",cups:3},2:{n:"보통",ms:240,gap:40,mult:"2",cups:4},3:{n:"빠름",ms:155,gap:25,mult:"3",cups:5}};
+const cupGeom=n=>{const w=n===3?25:n===4?20:16,g=(100-n*w)/(n+1);return `--w:${w}%;--m:${g.toFixed(2)}%;--st:${(w+g).toFixed(2)}%`};
+const cupSlots=lv=>Array.from({length:LV[lv].cups},(_,i)=>i);
+const CUP_PAY=tbl("배당",["결과","배당"],[["1단계 성공 (컵 3개, 느림)","베팅 금액 1.5배 획득"],["2단계 성공 (컵 4개, 보통)","베팅 금액 2배 획득"],["3단계 성공 (컵 5개, 빠름)","베팅 금액 3배 획득"],["실패","베팅 금액 상실"],["소수점","1골드 미만은 버림"]]);
+const CUP_RULE=tbl("진행 방법",["단계","내용"],[["컵 개수","1단계 3개, 2단계 4개, 3단계 5개"],["공 확인","공이 든 컵이 잠시 열립니다"],["컵 섞기","컵이 자리를 바꿉니다 (1단계 6회, 2단계 9회, 3단계 12회)"],["컵 선택","공이 있다고 생각하는 컵을 직접 클릭"]]);
 const cupStep=n=>app.querySelectorAll(".steps span").forEach((e,i)=>{e.classList.toggle("on",i+1===n);if(i+1===n)e.setAttribute("aria-current","step");else e.removeAttribute("aria-current")});
 const cupSay=t=>{const e=$("cupsay");if(e)e.textContent=t};
 const cupEl=k=>app.querySelector(`.cupw[data-k="${k}"]`);
 const cupText=b=>b.result==="win"?`${b.level}단계 성공! 배팅 금액의 ${LV[b.level].mult}배(${b.payout}골드)를 받았습니다.`:"공이 없는 컵이었습니다. 배팅 금액을 잃었습니다.";
 function cupResume(b){
  if(!b||b.status!=="play"){cup=null;return}
- cup={phase:"choose",level:b.level,bet:b.bet,slotOf:[0,1,2],ballId:null,pick:null,res:null,resumed:true};
+ cup={phase:"choose",level:b.level,bet:b.bet,slotOf:cupSlots(b.level),ballId:null,pick:null,res:null,resumed:true};
  casino="cup";
 }
 async function cupStart(bet){
@@ -367,7 +370,7 @@ async function cupStart(bet){
 }
 async function cupAnimate(b){
  const id=++cupId,L=LV[b.level],alive=()=>id===cupId&&tab==="game"&&casino==="cup";
- cup={phase:"show",level:b.level,bet:b.bet,slotOf:[0,1,2],ballId:b.start,pick:null,res:null};
+ cup={phase:"show",level:b.level,bet:b.bet,slotOf:cupSlots(b.level),ballId:b.start,pick:null,res:null};
  play();
  await sleep(80);if(!alive())return;
  cupEl(b.start).classList.add("lift");
@@ -410,13 +413,13 @@ function cupView(){
  const c=cup,ph=!c?1:{show:2,shuffle:3,choose:4,reveal:5,result:5}[c.phase];
  const names=["배팅","공 확인","컵 섞기","컵 선택","결과"];
  const steps=`<p class="steps" aria-label="진행 단계">${names.map((n,i)=>`<span class="${i+1===ph?"on":""}" ${i+1===ph?'aria-current="step"':""}>${n}</span>`).join("")}</p>`;
- const slotOf=c?c.slotOf:[0,1,2],pos=["왼쪽","가운데","오른쪽"],pick=!!c&&c.phase==="choose";
- const order=[0,1,2].sort((x,y)=>slotOf[x]-slotOf[y]);
- const lvl=c?c.level:cupLv;
+ const lvl=c?c.level:cupLv,N=LV[lvl].cups;
+ const slotOf=c?c.slotOf:cupSlots(lvl),pick=!!c&&c.phase==="choose";
+ const order=slotOf.map((_,i)=>i).sort((x,y)=>slotOf[x]-slotOf[y]);
  const cups=order.map(k=>{
   const lift=c&&c.phase==="result"&&(k===c.pick||k===c.ballId)?" lift":"";
   const inner=`${c&&c.ballId===k?'<span class="ball"></span>':""}<span class="cupc"></span>`;
-  return pick?`<button class="cupw" data-k="${k}" data-slot="${slotOf[k]}" style="--s:${slotOf[k]}" aria-label="${pos[slotOf[k]]} 컵">${inner}</button>`
+  return pick?`<button class="cupw" data-k="${k}" data-slot="${slotOf[k]}" style="--s:${slotOf[k]}" aria-label="${slotOf[k]+1}번째 컵">${inner}</button>`
    :`<div class="cupw${lift}" data-k="${k}" style="--s:${slotOf[k]}">${inner}</div>`;
  }).join("");
  const say=!c?"난이도를 고르고 시작하세요."
@@ -425,17 +428,17 @@ function cupView(){
   :c.phase==="reveal"?"컵을 엽니다…"
   :c.phase==="result"?cupText(c.res):"";
  let ui="";
- if(!c)ui=`<div class="row">${[1,2,3].map(n=>`<button data-lv="${n}" ${n===cupLv?'aria-current="page"':""}>${n}단계 · ${LV[n].n} · ${LV[n].mult}배</button>`).join("")}</div>
+ if(!c)ui=`<div class="row">${[1,2,3].map(n=>`<button data-lv="${n}" ${n===cupLv?'aria-current="page"':""}>${n}단계 · 컵 ${LV[n].cups}개 · ${LV[n].mult}배</button>`).join("")}</div>
   <div class="row"><label>배팅 <input id="cupbet" type="number" min="1" max="20" value="${cupBet}" style="width:5em"></label><button id="cupstart">컵 섞기 시작</button></div>`;
  if(c&&c.phase==="result")ui=`<div class="row"><button id="cupagain">다시 하기</button></div>`;
  return gate("cup",`<div class="tables"><div class="col">${BET}${CUP_PAY}</div>${CUP_RULE}</div>`,`<div class="play">${steps}
- ${c?`<p>배팅 ${c.bet}골드 · ${c.level}단계 (${LV[c.level].n}, ${LV[c.level].mult}배)</p>`:""}
- <div class="cups${pick?" pick":""}" role="group" aria-label="컵 3개" style="--d:${LV[lvl].ms}ms">${cups}</div>
+ ${c?`<p>배팅 ${c.bet}골드 · ${c.level}단계 (컵 ${LV[c.level].cups}개, ${LV[c.level].mult}배)</p>`:""}
+ <div class="cups${pick?" pick":""}" role="group" aria-label="컵 ${N}개" style="--d:${LV[lvl].ms}ms;${cupGeom(N)}">${cups}</div>
  <p id="cupsay" aria-live="polite"><b>${say}</b></p>${ui}</div>`);
 }
 function gameView(){
  const lock=(anim&&["dealing","dealer"].includes(anim.phase))||(hz&&hz.phase==="rolling")||(cup&&["show","shuffle","reveal"].includes(cup.phase));
- const sel=`<div class="row">${[["bj","블랙잭"],["hz","해저드"],["cup","컵 찾기"]].map(([k,n])=>`<button data-c="${k}" ${k===casino?'aria-current="page"':""} ${lock?"disabled":""}>${n}</button>`).join("")}</div>`;
+ const sel=`<div class="row">${[["bj","블랙잭"],["hz","해저드"],["cup",CUP_NAME]].map(([k,n])=>`<button data-c="${k}" ${k===casino?'aria-current="page"':""} ${lock?"disabled":""}>${n}</button>`).join("")}</div>`;
  return `<h2>카지노</h2>${sel}${casino==="cup"?cupView():casino==="hz"?hazardView():bjView()}`;
 }
 const soon=(t,d)=>`<h2>${t}</h2><p>${d}</p><p class="dim">준비 중입니다.</p>`;
