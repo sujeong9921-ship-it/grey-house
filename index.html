@@ -61,9 +61,10 @@ button:disabled{opacity:.4;cursor:default;background:var(--panel)}
 .cups.pick .cupw:hover .ball,.cups.pick .cupw:focus-visible .ball{transform:translateY(-.7rem)}
 .cupw:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.cupc,.cups .ball{transition:none}}
-dialog#howto,dialog#pdlg{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
-dialog#howto::backdrop,dialog#pdlg::backdrop{background:#000a}
-dialog#howto h2,dialog#pdlg h2{margin:0 0 8px}
+dialog#howto,dialog#pdlg,dialog#usedlg{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
+dialog#howto::backdrop,dialog#pdlg::backdrop,dialog#usedlg::backdrop{background:#000a}
+dialog#howto h2,dialog#pdlg h2,dialog#usedlg h2{margin:0 0 8px}
+dialog#usedlg{width:min(92vw,380px);text-align:center}
 dialog#pdlg{width:min(92vw,440px)}
 #pcanvas{display:block;width:180px;height:240px;margin:8px auto;border:4px double var(--brass);background:#0e1512;image-rendering:auto}
 #pdlg label{display:grid;grid-template-columns:4.5em 1fr;align-items:center;gap:8px;margin:4px 0}
@@ -108,7 +109,7 @@ const ITEMS={
  portrait:{n:"덧칠된 초상화 조각",d:"대대의 백작 얼굴 아래에는 모두 같은 눈이 있다.",core:1},
  lamp:{n:"황동 등불",d:"관찰 판정 +10."},
  key:{n:"은열쇠",d:"민첩 판정 +20."},
- salts:{n:"각성제 병",d:"사용하면 이성 +15."},
+ salts:{n:"각성제 병",d:"사용하면 이성 +15.",use:1},
  ring:{n:"검은 인장 반지",d:"차갑다. 어딘가 불길하다."}
 };
 const ROOMS={
@@ -505,11 +506,11 @@ function shelfView(p){
  const ns=p.inv.filter(i=>i==="salts").length;
  for(let i=0;i<Math.min(ns,SALTS_SLOT.length);i++)out+=place("salts",...SALTS_SLOT[i],ns);
  return `<div class="room-scene" role="group" aria-label="소지품 선반">${SHELF_BASE}${out}</div>
- <p id="itemcap" class="dim" aria-live="polite">${p.inv.length?"선반이나 목록의 물건을 눌러 살펴보세요.":"선반이 비어 있다. ‘조사하기’에서 물건을 찾아보세요."}</p>`;
+ <p id="itemcap" class="dim" aria-live="polite">${p.inv.length?"선반의 물건을 눌러 살펴보세요.":"선반이 비어 있다. ‘조사하기’에서 물건을 찾아보세요."}</p>`;
 }
 function invView(p){
  const gifts=p.inv.filter(i=>!ITEMS[i].core).map(i=>`<option value="${i}">${ITEMS[i].n}</option>`).join("");
- return `<h2>소지품</h2>${shelfView(p)}${p.inv.map(i=>`<div class="row"><button type="button" data-i="${i}">${ITEMS[i].n}</button>${i==="salts"?"<button data-u>사용</button>":""}</div>`).join("")||"<p>아직 아무것도 없다. ‘조사하기’에서 찾아보세요.</p>"}
+ return `<h2>소지품</h2>${shelfView(p)}
  <h3>양도</h3>${gifts&&state.others.length?`<div class="row"><select id="item">${gifts}</select><select id="to">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select><button id="send">보내기</button></div>`:`<p class="dim">보낼 물건과 다른 캐릭터가 있어야 합니다.</p>`}
  <div class="row"><button id="ref">우편 확인</button>${state.mail?`<button id="mail">우편 받기 (${state.mail})</button>`:""}</div>`;
 }
@@ -572,6 +573,22 @@ function openPortrait(){
  document.getElementById("pzoom").value=1;document.getElementById("pox").value=0;document.getElementById("poy").value=0;drawPortrait();
  if(!d.open)d.showModal();
 }
+function openUse(k){
+ let d=document.getElementById("usedlg");
+ if(!d){
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="usedlg" aria-labelledby="usetitle"><h2 id="usetitle"></h2><p id="usedesc" class="dim"></p><div class="row" style="justify-content:center"><button type="button" id="usecancel">사용 취소</button><button type="button" id="usego">사용하기</button></div></dialog>`);
+  d=document.getElementById("usedlg");
+  document.getElementById("usecancel").onclick=()=>d.close();
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+  document.getElementById("usego").onclick=async()=>{
+   if(busy)return;d.close();
+   if(await call("use")){msg="정신이 맑아진다.";play()}
+  };
+ }
+ document.getElementById("usetitle").textContent="사용하시겠습니까?";
+ document.getElementById("usedesc").textContent=ITEMS[k].n+" — "+ITEMS[k].d;
+ if(!d.open)d.showModal();
+}
 function play(){
  const p=state.player;
  if(p.ending){
@@ -608,12 +625,11 @@ function play(){
  if($("hzstart"))$("hzstart").onclick=()=>hzCall("start",+$("hzbet").value);
  if($("hzagain"))$("hzagain").onclick=()=>{hzId++;hz=null;msg="";joined.hz=true;play()};
  if($("pedit"))$("pedit").onclick=openPortrait;
- all("[data-i]",d=>{const it=ITEMS[d.i],n=state.player.inv.filter(x=>x===d.i).length;const c=$("itemcap");if(c)c.textContent=it.n+(n>1?" ×"+n:"")+" — "+it.d});
+ all("[data-i]",d=>{const it=ITEMS[d.i],n=state.player.inv.filter(x=>x===d.i).length;const c=$("itemcap");if(c)c.textContent=it.n+(n>1?" ×"+n:"")+" — "+it.d;if(it.use)openUse(d.i)});
  all("[data-r]",d=>{room=d.r;msg=ROOMS[room].n+(area==="out"?"에 도착했다.":"에 들어섰다.");play()});
  all("[data-a]",d=>{area=d.a;room=AREAS[area].rooms[0];msg="";play()});
  if($("areaback"))$("areaback").onclick=()=>{area=null;msg="";play()};
  all("[data-s]",d=>investigate(ROOMS[room].spots[d.s]));
- all("[data-u]",async()=>{if(await call("use")){msg="정신이 맑아진다.";play()}});
  all("[data-j]",async d=>{if(await call("judge",d.j))play()});
  $("out").onclick=logout;
  if($("claim"))$("claim").onclick=claim;
