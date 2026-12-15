@@ -28,6 +28,7 @@ tr.dirty{background:#2b2a1d}
 th,td:last-child button{white-space:nowrap}
 .badge[hidden]{display:none}
 td.seen{white-space:nowrap;font-size:.9em}
+.pv{white-space:nowrap;padding:4px 10px}
 .err{color:#e8a79f;min-height:1.6em}
 @media(max-width:760px){td.gold input{width:6em}}
 </style>
@@ -64,13 +65,34 @@ function sheet(){
  rows=new Map();
  app.innerHTML=`<div class="top"><h1>관리자 시트</h1><div><span class="dim" id="stamp">불러오는 중…</span> <button id="ref">지금 새로고침</button> <button id="out">로그아웃</button></div></div>
  <p class="err" id="err" aria-live="polite"></p>
- <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">소지품</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
+ <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">소지품</th><th scope="col">초상화</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>`;
  $("out").onclick=logout;$("ref").onclick=()=>refresh(true);
  refresh(true);
  timer=setInterval(()=>refresh(false),3000);
 }
 
+async function showPortrait(id,name){
+ let d=document.getElementById("pdlg");
+ if(!d){
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="pdlg"><h2 id="pt" style="margin:0 0 8px"></h2><img id="pi" alt="" style="display:block;max-width:100%;max-height:60vh;margin:8px auto;border:3px double var(--brass)"><p id="pm" class="err"></p><div style="display:flex;gap:8px;justify-content:center"><button id="pdel" type="button">초상화 삭제</button><button id="pclose" type="button">닫기</button></div></dialog>`);
+  d=document.getElementById("pdlg");
+  d.style.cssText="background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px;max-width:92vw";
+  document.getElementById("pclose").onclick=()=>d.close();
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+ }
+ document.getElementById("pt").textContent=name+" 초상화";document.getElementById("pm").textContent="";document.getElementById("pi").removeAttribute("src");
+ const {data,error}=await sb.rpc("admin_portrait",{p_id:id});
+ if(error||!data){document.getElementById("pm").textContent=error?error.message:"초상화가 없습니다.";}
+ else document.getElementById("pi").src=data;
+ document.getElementById("pdel").onclick=async()=>{
+  if(!confirm(name+"의 초상화를 삭제할까요?"))return;
+  const r=await sb.rpc("admin_portrait_clear",{p_id:id});
+  if(r.error)return document.getElementById("pm").textContent=r.error.message;
+  d.close();refresh(true);
+ };
+ if(!d.open)d.showModal();
+}
 function setErr(t){const e=$("err");if(e)e.textContent=t||""}
 
 async function refresh(manual){
@@ -91,6 +113,7 @@ async function refresh(manual){
    if(!r){r=makeRow(p);rows.set(p.id,r);body.appendChild(r.tr)}
    r.base=p;
    if(!r.dirty)fill(r,p);
+   r.pv.hidden=!p.has_portrait;r.pn.hidden=!!p.has_portrait;r.pv.onclick=()=>showPortrait(p.id,r.base.name);
    r.ip.textContent=p.last_ip||"기록 없음";
    r.when.textContent=p.last_seen?new Date(p.last_seen).toLocaleString("ko-KR"):"";
   }
@@ -104,9 +127,10 @@ function makeRow(p){
  tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span></th>
  <td class="gold"><input type="number" min="0" max="1000000" step="1" aria-label="소지금"></td>
  <td><div class="items">${Object.keys(ITEMS).map(k=>`<label><input type="checkbox" value="${k}"> ${ITEMS[k]}</label>`).join("")}</div></td>
+ <td class="por"><button type="button" class="pv" hidden>보기</button><span class="dim pn">없음</span></td>
  <td class="seen"><span class="ip"></span><br><span class="dim when"></span></td>
  <td><button type="button" disabled>저장</button></td>`;
- const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],ip:tr.querySelector(".ip"),when:tr.querySelector(".when"),btn:tr.querySelector("button"),badge:tr.querySelector(".badge")};
+ const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],pv:tr.querySelector(".pv"),pn:tr.querySelector(".pn"),ip:tr.querySelector(".ip"),when:tr.querySelector(".when"),btn:tr.querySelector("td:last-child button"),badge:tr.querySelector(".badge")};
  tr.querySelector(".nm").textContent=p.name;
  const mark=()=>{r.dirty=true;tr.classList.add("dirty");r.badge.hidden=false;r.btn.disabled=false};
  r.gold.oninput=mark;r.boxes.forEach(b=>b.onchange=mark);

@@ -61,9 +61,15 @@ button:disabled{opacity:.4;cursor:default;background:var(--panel)}
 .cups.pick .cupw:hover .ball,.cups.pick .cupw:focus-visible .ball{transform:translateY(-.7rem)}
 .cupw:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.cupc,.cups .ball{transition:none}}
-dialog#howto{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
-dialog#howto::backdrop{background:#000a}
-dialog#howto h2{margin:0 0 8px}
+dialog#howto,dialog#pdlg{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
+dialog#howto::backdrop,dialog#pdlg::backdrop{background:#000a}
+dialog#howto h2,dialog#pdlg h2{margin:0 0 8px}
+dialog#pdlg{width:min(92vw,440px)}
+#pcanvas{display:block;width:180px;height:240px;margin:8px auto;border:4px double var(--brass);background:#0e1512;image-rendering:auto}
+#pdlg label{display:grid;grid-template-columns:4.5em 1fr;align-items:center;gap:8px;margin:4px 0}
+#pdlg input[type=range]{width:100%}
+.linkbtn{display:block;margin:4px auto 0;padding:2px 8px;font-size:.8rem;border:0;background:none;color:var(--dim);text-decoration:underline;cursor:pointer}
+.side .linkbtn:hover,.side .linkbtn:focus-visible{background:none;color:var(--brass)}
 .sum{font-size:1.8rem;margin-left:14px;color:var(--brass)}
 .steps{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .steps span{padding:6px 14px;border:1px solid #8a6a2a66;border-radius:3px;background:var(--panel);color:var(--dim)}
@@ -140,6 +146,7 @@ const ENDS={a:"진엔딩 「그레이 백작가의 그릇」: 백작은 몸을 �
  b:"배드엔딩 「그레이 백작가의 후계」: 거울 속의 눈은 더 이상 당신의 것이 아니다.",
  c:"오답: 엉뚱한 사람을 지목한 밤, 저택의 문은 영영 잠겼다.",
  mad:"광기: 당신은 회랑에 걸린 또 하나의 초상화가 되었다."};
+let portraitImg="";
 const PORTRAIT_URL=""; // 두상 이미지 주소를 넣으면 액자 안에 표시됩니다.
 let state=null,room="hall",area=null,msg="",busy=false,tab="room",demo=false,bj=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -194,6 +201,7 @@ function login(note=""){
 async function start(){
  try{sb.rpc("touch").then(()=>{},()=>{})}catch(e){}
  if(!await call("state"))return login("서버에 연결하지 못했습니다.");
+ try{const pr=await sb.rpc("portrait_get");portraitImg=(!pr.error&&pr.data)||""}catch(e){portraitImg=""}
  state.player?play():create();
 }
 function create(){
@@ -217,7 +225,7 @@ async function investigate(sp){
  msg=(r.roll?`[판정] 목표 ${r.target} / 주사위 ${r.roll} → ${r.ok?"성공":"실패"}\n`:"")+(r.ok?ok:no)+(r.got?`\n‘${ITEMS[r.got].n}’ 획득.`:"")+lossText(r);
  play();
 }
-async function logout(){if(!demo)await sb.auth.signOut();demo=false;state=null;msg="";room="hall";area=null;tab="room";login()}
+async function logout(){if(!demo)await sb.auth.signOut();demo=false;state=null;portraitImg="";msg="";room="hall";area=null;tab="room";login()}
 const MENU={room:"객실",reward:"식사 참석",inv:"소지품",game:"카지노",shop:"상점",search:"조사하기"};
 const kstDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Seoul"});
 function rewardView(p){
@@ -505,6 +513,65 @@ function invView(p){
  <h3>양도</h3>${gifts&&state.others.length?`<div class="row"><select id="item">${gifts}</select><select id="to">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select><button id="send">보내기</button></div>`:`<p class="dim">보낼 물건과 다른 캐릭터가 있어야 합니다.</p>`}
  <div class="row"><button id="ref">우편 확인</button>${state.mail?`<button id="mail">우편 받기 (${state.mail})</button>`:""}</div>`;
 }
+
+const PW=240,PH=320;
+let pImg=null;
+function drawPortrait(){
+ const c=document.getElementById("pcanvas");if(!c)return;
+ const x=c.getContext("2d");x.fillStyle="#0e1512";x.fillRect(0,0,PW,PH);
+ if(!pImg)return;
+ const z=+document.getElementById("pzoom").value,ox=+document.getElementById("pox").value,oy=+document.getElementById("poy").value;
+ const sc=Math.max(PW/pImg.width,PH/pImg.height)*z,sw=pImg.width*sc,sh=pImg.height*sc;
+ const mx=(sw-PW)/2,my=(sh-PH)/2;
+ x.imageSmoothingQuality="high";
+ x.drawImage(pImg,(PW-sw)/2-ox/100*mx,(PH-sh)/2-oy/100*my,sw,sh);
+}
+function openPortrait(){
+ let d=document.getElementById("pdlg");
+ if(!d){
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="pdlg" aria-labelledby="ptitle"><h2 id="ptitle">초상화 편집</h2>
+  <p class="dim">사진이나 그림을 올리면 액자 크기(3:4)에 맞춰 잘립니다. 이 초상화는 본인과 관리자만 볼 수 있습니다.</p>
+  <input id="pfile" type="file" accept="image/png,image/jpeg,image/webp" aria-label="이미지 파일 선택">
+  <canvas id="pcanvas" width="${PW}" height="${PH}" role="img" aria-label="초상화 미리보기"></canvas>
+  <label>확대<input id="pzoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+  <label>좌우<input id="pox" type="range" min="-100" max="100" step="1" value="0"></label>
+  <label>상하<input id="poy" type="range" min="-100" max="100" step="1" value="0"></label>
+  <p id="pmsg" class="dim" aria-live="polite" style="text-align:center;min-height:1.6em"></p>
+  <div class="row" style="justify-content:center"><button type="button" id="psave" disabled>저장</button><button type="button" id="pclear">기본 이미지로</button><button type="button" id="pclose">닫기</button></div></dialog>`);
+  d=document.getElementById("pdlg");
+  const say=t=>{document.getElementById("pmsg").textContent=t};
+  ["pzoom","pox","poy"].forEach(i=>document.getElementById(i).addEventListener("input",drawPortrait));
+  document.getElementById("pclose").onclick=()=>d.close();
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+  document.getElementById("pfile").onchange=async e=>{
+   const f=e.target.files[0];pImg=null;document.getElementById("psave").disabled=true;drawPortrait();if(!f)return;
+   if(!/^image\/(png|jpeg|webp)$/.test(f.type))return say("PNG, JPG, WEBP 이미지만 올릴 수 있습니다.");
+   if(f.size>10*1024*1024)return say("10MB 이하 이미지를 골라 주세요.");
+   try{pImg=await createImageBitmap(f)}catch(err){
+    try{pImg=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(f)})}catch(e2){return say("이미지를 열 수 없습니다.")}
+   }
+   document.getElementById("pzoom").value=1;document.getElementById("pox").value=0;document.getElementById("poy").value=0;
+   say("");document.getElementById("psave").disabled=false;drawPortrait();
+  };
+  document.getElementById("psave").onclick=async()=>{
+   if(!pImg||busy)return;busy=true;say("저장하는 중…");
+   try{
+    const c=document.getElementById("pcanvas");let q=0.88,url=c.toDataURL("image/jpeg",q);
+    while(url.length>110000&&q>0.4){q-=0.1;url=c.toDataURL("image/jpeg",q)}
+    const r=await sb.rpc("portrait_set",{p_img:url});
+    if(r.error)return say("저장하지 못했습니다. "+r.error.message);
+    portraitImg=r.data||url;d.close();play();
+   }finally{busy=false}
+  };
+  document.getElementById("pclear").onclick=async()=>{
+   if(busy)return;busy=true;
+   try{const r=await sb.rpc("portrait_clear");if(r.error)return say("처리하지 못했습니다. "+r.error.message);portraitImg="";pImg=null;d.close();play()}finally{busy=false}
+  };
+ }
+ pImg=null;document.getElementById("pfile").value="";document.getElementById("psave").disabled=true;document.getElementById("pmsg").textContent="";
+ document.getElementById("pzoom").value=1;document.getElementById("pox").value=0;document.getElementById("poy").value=0;drawPortrait();
+ if(!d.open)d.showModal();
+}
 function play(){
  const p=state.player;
  if(p.ending){
@@ -521,7 +588,7 @@ function play(){
   search:()=>searchView(p)
  }[tab]();
  app.innerHTML=`<div class="top"><b>그레이 백작가의 ■■</b><button id="out">로그아웃</button></div>
- <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${PORTRAIT_URL?`<img src="${esc(PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#3a4a42"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#3a4a42"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p></div><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>이성</span><span>${p.san}</span></div><meter min="0" max="100" value="${p.san}"></meter>
+ <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${(portraitImg||PORTRAIT_URL)?`<img src="${esc(portraitImg||PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#3a4a42"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#3a4a42"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p><button type="button" class="linkbtn" id="pedit">초상화 편집</button></div><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>이성</span><span>${p.san}</span></div><meter min="0" max="100" value="${p.san}"></meter>
  ${Object.keys(STATS).map(k=>`<div><span>${STATS[k]}</span><b>${p.stats[k]}</b></div><meter min="0" max="80" value="${p.stats[k]}"></meter>`).join("")}</aside></div>
  <section>${view}${msg?`<div class="box" aria-live="polite">${esc(msg)}</div>`:""}</section>
  <nav aria-label="메뉴">${Object.keys(MENU).map(k=>`<button data-t="${k}" ${k===tab?'aria-current="page"':""}>${MENU[k]}</button>`).join("")}</nav></div>`;
@@ -540,6 +607,7 @@ function play(){
  if($("cupagain"))$("cupagain").onclick=()=>{cupId++;cup=null;msg="";joined.cup=true;play()};
  if($("hzstart"))$("hzstart").onclick=()=>hzCall("start",+$("hzbet").value);
  if($("hzagain"))$("hzagain").onclick=()=>{hzId++;hz=null;msg="";joined.hz=true;play()};
+ if($("pedit"))$("pedit").onclick=openPortrait;
  all("[data-i]",d=>{const it=ITEMS[d.i],n=state.player.inv.filter(x=>x===d.i).length;const c=$("itemcap");if(c)c.textContent=it.n+(n>1?" ×"+n:"")+" — "+it.d});
  all("[data-r]",d=>{room=d.r;msg=ROOMS[room].n+(area==="out"?"에 도착했다.":"에 들어섰다.");play()});
  all("[data-a]",d=>{area=d.a;room=AREAS[area].rooms[0];msg="";play()});
