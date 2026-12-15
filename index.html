@@ -201,7 +201,7 @@ function login(note=""){
 async function start(){
  try{sb.rpc("touch").then(()=>{},()=>{})}catch(e){}
  if(!await call("state"))return login("서버에 연결하지 못했습니다.");
- try{const pr=await sb.rpc("portrait_get");portraitImg=(!pr.error&&pr.data)||""}catch(e){portraitImg=""}
+ try{const pr=await sb.rpc("portrait_get");portraitImg=(!pr.error&&typeof pr.data==="string"&&pr.data.startsWith("data:image/"))?pr.data:""}catch(e){portraitImg=""}
  state.player?play():create();
 }
 function create(){
@@ -505,11 +505,11 @@ function shelfView(p){
  const ns=p.inv.filter(i=>i==="salts").length;
  for(let i=0;i<Math.min(ns,SALTS_SLOT.length);i++)out+=place("salts",...SALTS_SLOT[i],ns);
  return `<div class="room-scene" role="group" aria-label="소지품 선반">${SHELF_BASE}${out}</div>
- <p id="itemcap" class="dim" aria-live="polite">${p.inv.length?"선반의 물건을 눌러 살펴보세요.":"선반이 비어 있다. ‘조사하기’에서 물건을 찾아보세요."}</p>`;
+ <p id="itemcap" class="dim" aria-live="polite">${p.inv.length?"선반이나 목록의 물건을 눌러 살펴보세요.":"선반이 비어 있다. ‘조사하기’에서 물건을 찾아보세요."}</p>`;
 }
 function invView(p){
  const gifts=p.inv.filter(i=>!ITEMS[i].core).map(i=>`<option value="${i}">${ITEMS[i].n}</option>`).join("");
- return `<h2>소지품</h2>${shelfView(p)}${p.inv.map(i=>`<div class="row"><b>${ITEMS[i].n}</b><span class="dim">${ITEMS[i].d}</span>${i==="salts"?"<button data-u>사용</button>":""}</div>`).join("")||"<p>아직 아무것도 없다. ‘조사하기’에서 찾아보세요.</p>"}
+ return `<h2>소지품</h2>${shelfView(p)}${p.inv.map(i=>`<div class="row"><button type="button" data-i="${i}">${ITEMS[i].n}</button>${i==="salts"?"<button data-u>사용</button>":""}</div>`).join("")||"<p>아직 아무것도 없다. ‘조사하기’에서 찾아보세요.</p>"}
  <h3>양도</h3>${gifts&&state.others.length?`<div class="row"><select id="item">${gifts}</select><select id="to">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select><button id="send">보내기</button></div>`:`<p class="dim">보낼 물건과 다른 캐릭터가 있어야 합니다.</p>`}
  <div class="row"><button id="ref">우편 확인</button>${state.mail?`<button id="mail">우편 받기 (${state.mail})</button>`:""}</div>`;
 }
@@ -560,7 +560,7 @@ function openPortrait(){
     while(url.length>110000&&q>0.4){q-=0.1;url=c.toDataURL("image/jpeg",q)}
     const r=await sb.rpc("portrait_set",{p_img:url});
     if(r.error)return say("저장하지 못했습니다. "+r.error.message);
-    portraitImg=r.data||url;d.close();play();
+    portraitImg=(typeof r.data==="string"&&r.data.startsWith("data:image/"))?r.data:url;d.close();play();
    }finally{busy=false}
   };
   document.getElementById("pclear").onclick=async()=>{
