@@ -65,6 +65,7 @@ dialog#howto,dialog#pdlg,dialog#usedlg{width:min(92vw,780px);max-height:88vh;ove
 dialog#howto::backdrop,dialog#pdlg::backdrop,dialog#usedlg::backdrop{background:#000a}
 dialog#howto h2,dialog#pdlg h2,dialog#usedlg h2{margin:0 0 8px}
 dialog#usedlg{width:min(92vw,380px);text-align:center}
+dialog#usedlg [hidden]{display:none}
 dialog#pdlg{width:min(92vw,440px)}
 #pcanvas{display:block;width:180px;height:240px;margin:8px auto;border:4px double var(--brass);background:#0e1512;image-rendering:auto}
 #pdlg label{display:grid;grid-template-columns:4.5em 1fr;align-items:center;gap:8px;margin:4px 0}
@@ -576,17 +577,27 @@ function openPortrait(){
 function openUse(k){
  let d=document.getElementById("usedlg");
  if(!d){
-  document.body.insertAdjacentHTML("beforeend",`<dialog id="usedlg" aria-labelledby="usetitle"><h2 id="usetitle"></h2><p id="usedesc" class="dim"></p><div class="row" style="justify-content:center"><button type="button" id="usecancel">사용 취소</button><button type="button" id="usego">사용하기</button></div></dialog>`);
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="usedlg" aria-labelledby="usetitle"><img id="useimg" alt="" style="display:block;margin:0 auto 10px;height:96px;image-rendering:pixelated"><h2 id="usetitle"></h2><p id="usedesc" class="dim"></p><div class="row" style="justify-content:center"><button type="button" id="usecancel">사용 취소</button><button type="button" id="usego">사용하기</button><button type="button" id="usedrop">내려놓기</button></div></dialog>`);
   d=document.getElementById("usedlg");
-  document.getElementById("usecancel").onclick=()=>d.close();
   d.addEventListener("click",e=>{if(e.target===d)d.close()});
-  document.getElementById("usego").onclick=async()=>{
-   if(busy)return;d.close();
-   if(await call("use")){msg="정신이 맑아진다.";play()}
-  };
+  document.getElementById("usedrop").onclick=()=>d.close();
+  document.getElementById("usecancel").onclick=()=>d.close();
  }
- document.getElementById("usetitle").textContent="사용하시겠습니까?";
- document.getElementById("usedesc").textContent=ITEMS[k].n+" — "+ITEMS[k].d;
+ const it=ITEMS[k],n=state.player.inv.filter(x=>x===k).length;
+ const show=(confirm)=>{
+  document.getElementById("usetitle").textContent=confirm?"사용하시겠습니까?":it.n+(n>1?" ×"+n:"");
+  document.getElementById("usedesc").textContent=confirm?it.n+" — "+it.d:it.d;
+  document.getElementById("usedrop").hidden=confirm;
+  document.getElementById("usecancel").hidden=!confirm;
+  document.getElementById("usego").hidden=!it.use;
+ };
+ document.getElementById("useimg").src=SHELF_SPR[k]||"";
+ let step=0;show(false);
+ document.getElementById("usego").onclick=async()=>{
+  if(!step){step=1;show(true);return}
+  if(busy)return;d.close();
+  if(await call("use")){msg="정신이 맑아진다.";play()}
+ };
  if(!d.open)d.showModal();
 }
 function play(){
@@ -625,7 +636,7 @@ function play(){
  if($("hzstart"))$("hzstart").onclick=()=>hzCall("start",+$("hzbet").value);
  if($("hzagain"))$("hzagain").onclick=()=>{hzId++;hz=null;msg="";joined.hz=true;play()};
  if($("pedit"))$("pedit").onclick=openPortrait;
- all("[data-i]",d=>{const it=ITEMS[d.i],n=state.player.inv.filter(x=>x===d.i).length;const c=$("itemcap");if(c)c.textContent=it.n+(n>1?" ×"+n:"")+" — "+it.d;if(it.use)openUse(d.i)});
+ all("[data-i]",d=>openUse(d.i));
  all("[data-r]",d=>{room=d.r;msg=ROOMS[room].n+(area==="out"?"에 도착했다.":"에 들어섰다.");play()});
  all("[data-a]",d=>{area=d.a;room=AREAS[area].rooms[0];msg="";play()});
  if($("areaback"))$("areaback").onclick=()=>{area=null;msg="";play()};
