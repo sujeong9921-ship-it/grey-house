@@ -110,17 +110,33 @@ const ROOMS={
  dining:{n:"만찬실",t:"아무도 앉지 않은 자리에 음식이 식어 간다.",spots:[
   ["table","상석",50,65,"접시 밑에 초대객 명부가 깔려 있다."],
   ["hearth","벽난로",20,50,"재 속에서 은열쇠가 반짝인다.","재만 손에 묻었다."]]},
- gallery:{n:"초상화 회랑",t:"초상화의 시선이 당신을 따라온다.",spots:[
+ gallery:{n:"초상화 화랑",t:"초상화의 시선이 당신을 따라온다.",spots:[
   ["paint","마지막 초상화",50,35,"덧칠이 벗겨지며 조각이 떨어진다."],
   ["casket","보석함",80,68,"잠금장치가 풀리고 반지가 나온다.","잠금장치는 꿈쩍도 하지 않는다."],
-  ["floor","바닥의 반짝임",20,80,"누군가 흘린 각성제다.","빗물이었다."]]}
+  ["floor","바닥의 반짝임",20,80,"누군가 흘린 각성제다.","빗물이었다."]]},
+ parlor:{n:"응접실",t:"식은 찻잔과 멈춘 시계가 손님을 기다린다.",spots:[
+  ["clock","멈춘 괘종시계",70,30,"시계 뒷면에 새겨진 날짜는 백작이 태어나기도 전이다.","바늘이 제멋대로 돈다. 눈을 돌리자 멈춰 있다."],
+  ["teaset","식은 찻잔",30,65,"찻잔 받침 밑에서 각성제 병을 찾았다.","찻물에 비친 얼굴이 낯설다. 당신의 것이 아닌 것 같다."]]},
+ garden:{n:"정원",t:"안개 속에서 검은 장미가 흔들린다.",spots:[
+  ["fountain","마른 분수",50,45,"분수 바닥에 초대장 수십 장이 가라앉아 있다. 모두 다른 이름이다.","바닥이 너무 어두워 아무것도 보이지 않는다."],
+  ["rosebed","검은 장미 덤불",25,70,"가시 사이에 걸린 각성제 병을 건졌다.","가시에 손끝만 긁혔다."]]},
+ gate:{n:"정문",t:"철문은 닫혀 있고, 빗장은 안쪽에서 걸려 있다.",spots:[
+  ["gatepost","정문 기둥",30,40,"기둥의 문장은 오래된 교단의 인장이다. 저택의 주인과 같은 문양이다.","문장이 닳아 읽을 수 없다."],
+  ["tracks","마차 자국",65,72,"마차 바퀴 자국은 안으로 들어올 뿐, 나간 흔적이 없다.","진흙탕일 뿐이다."]]},
+ backyard:{n:"뒤뜰",t:"젖은 흙냄새와 함께 낮은 속삭임이 들린다.",spots:[
+  ["well","오래된 우물",35,50,"우물 아래에서 이름을 부른다. 목소리는 당신의 것이다. 정신을 붙들고 물러섰다.","속삭임이 귓가에 달라붙는다. 눈을 뗄 수가 없다."],
+  ["shed","장작 창고",72,45,"도끼 자루가 집사의 손에 맞게 닳아 있다. 오래, 매일 쓴 흔적이다.","문이 얼어붙은 듯 열리지 않는다."]]},
+ greenhouse:{n:"온실",t:"깨진 유리 너머로 이름 모를 꽃이 숨을 쉰다.",spots:[
+  ["orchid","이름 모를 꽃",55,40,"줄기가 혈관처럼 맥동한다. 백작의 침실에서 나는 약 냄새의 원료다.","꽃이 당신 쪽으로 천천히 고개를 돌린 것 같다."],
+  ["glass","부서진 유리",25,72,"유리 조각을 피해 안쪽을 살폈다. 누군가 최근까지 이곳에서 밤을 보낸 흔적이 있다.","유리에 손이 베일 뻔했다. 더는 다가가지 않는다."]]}
 };
+const AREAS={in:{n:"저택 내부",rooms:["hall","parlor","study","dining","gallery"]},out:{n:"저택 외부",rooms:["garden","gate","backyard","greenhouse"]}};
 const ENDS={a:"진엔딩 「그레이 백작가의 그릇」: 백작은 몸을 갈아타는 존재였다. 당신은 초대장을 불태워 계승을 끊었다.",
  b:"배드엔딩 「그레이 백작가의 후계」: 거울 속의 눈은 더 이상 당신의 것이 아니다.",
  c:"오답: 엉뚱한 사람을 지목한 밤, 저택의 문은 영영 잠겼다.",
  mad:"광기: 당신은 회랑에 걸린 또 하나의 초상화가 되었다."};
 const PORTRAIT_URL=""; // 두상 이미지 주소를 넣으면 액자 안에 표시됩니다.
-let state=null,room="hall",msg="",busy=false,tab="room",demo=false,bj=null;
+let state=null,room="hall",area=null,msg="",busy=false,tab="room",demo=false,bj=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 
 
@@ -196,7 +212,7 @@ async function investigate(sp){
  msg=(r.roll?`[판정] 목표 ${r.target} / 주사위 ${r.roll} → ${r.ok?"성공":"실패"}\n`:"")+(r.ok?ok:no)+(r.got?`\n‘${ITEMS[r.got].n}’ 획득.`:"")+lossText(r);
  play();
 }
-async function logout(){if(!demo)await sb.auth.signOut();demo=false;state=null;msg="";room="hall";tab="room";login()}
+async function logout(){if(!demo)await sb.auth.signOut();demo=false;state=null;msg="";room="hall";area=null;tab="room";login()}
 const MENU={room:"객실",reward:"식사 참석",inv:"소지품",game:"카지노",shop:"상점",search:"조사하기"};
 const kstDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Seoul"});
 function rewardView(p){
@@ -452,11 +468,14 @@ function roomView(p){
  <div class="row"><button data-t="search">저택 조사하기</button><button data-t="inv">소지품 보기</button>${noReward?'<button data-t="reward">식사에 참석하기</button>':""}</div>`;
 }
 function searchView(p){
- const R=ROOMS[room],core=["will","ledger","portrait"].every(i=>p.inv.includes(i));
- return `<div class="row">${Object.keys(ROOMS).map(k=>`<button data-r="${k}" ${k===room?"disabled":""}>${ROOMS[k].n}</button>`).join("")}</div>
+ const core=["will","ledger","portrait"].every(i=>p.inv.includes(i));
+ const judge=core?`<h3>백작의 정체는?</h3><div class="row"><button data-j="a">몸을 옮겨 다니는 존재</button><button data-j="b">후계를 원하는 병든 노인</button><button data-j="c">백작 행세를 하는 집사</button></div>`:"";
+ if(!area)return `<h2>조사하기</h2><p class="dim">어디를 조사할까요?</p>
+ <div class="row">${Object.keys(AREAS).map(k=>`<button data-a="${k}">${AREAS[k].n}</button>`).join("")}</div>${judge}`;
+ const R=ROOMS[room];
+ return `<div class="row"><button id="areaback">← ${AREAS[area].n}</button>${AREAS[area].rooms.map(k=>`<button data-r="${k}" ${k===room?"disabled":""}>${ROOMS[k].n}</button>`).join("")}</div>
  <div class="scene">${R.spots.map((s,i)=>`<button data-s="${i}" style="left:${s[2]}%;top:${s[3]}%">${p.done.includes(s[0])?"✓ ":""}${s[1]}</button>`).join("")}</div>
- <p class="dim">${R.t}</p>
- ${core?`<h3>백작의 정체는?</h3><div class="row"><button data-j="a">몸을 옮겨 다니는 존재</button><button data-j="b">후계를 원하는 병든 노인</button><button data-j="c">백작 행세를 하는 집사</button></div>`:""}`;
+ <p class="dim">${R.t}</p>${judge}`;
 }
 function invView(p){
  const gifts=p.inv.filter(i=>!ITEMS[i].core).map(i=>`<option value="${i}">${ITEMS[i].n}</option>`).join("");
@@ -468,7 +487,7 @@ function play(){
  const p=state.player;
  if(p.ending){
   app.innerHTML=`<h1>이야기의 끝</h1><div class="box">${ENDS[p.ending]}</div><div class="row"><button id="re">처음부터 다시</button><button id="out">로그아웃</button></div>`;
-  $("re").onclick=async()=>{if(await call("reset")){msg="다시 저택의 문 앞이다.";room="hall";tab="room";play()}};
+  $("re").onclick=async()=>{if(await call("reset")){msg="다시 저택의 문 앞이다.";room="hall";area=null;tab="room";play()}};
   $("out").onclick=logout;return;
  }
  const view={
@@ -485,7 +504,7 @@ function play(){
  <section>${view}${msg?`<div class="box" aria-live="polite">${esc(msg)}</div>`:""}</section>
  <nav aria-label="메뉴">${Object.keys(MENU).map(k=>`<button data-t="${k}" ${k===tab?'aria-current="page"':""}>${MENU[k]}</button>`).join("")}</nav></div>`;
  const all=(q,f)=>app.querySelectorAll(q).forEach(b=>b.onclick=()=>f(b.dataset));
- all("[data-t]",async d=>{animId++;hzId++;cupId++;tab=d.t;msg="";hz=null;cup=null;joined.bj=joined.hz=joined.cup=false;if(!demo){const rs=await sb.rpc("game",{action:"state"});if(!rs.error&&rs.data&&rs.data.player)state=rs.data}if(tab==="game"&&!demo){const r=await sb.rpc("blackjack",{action:"state"});if(!r.error){bj=r.data;state.player.gold=bj.gold;bjResume()}const z=await sb.rpc("hazard",{action:"state"});if(!z.error){state.player.gold=z.data.gold;hzResume(z.data)}const cp=await sb.rpc("cup",{action:"state"});if(!cp.error){state.player.gold=cp.data.gold;cupResume(cp.data)}}play()});
+ all("[data-t]",async d=>{animId++;hzId++;cupId++;tab=d.t;msg="";if(d.t==="search")area=null;hz=null;cup=null;joined.bj=joined.hz=joined.cup=false;if(!demo){const rs=await sb.rpc("game",{action:"state"});if(!rs.error&&rs.data&&rs.data.player)state=rs.data}if(tab==="game"&&!demo){const r=await sb.rpc("blackjack",{action:"state"});if(!r.error){bj=r.data;state.player.gold=bj.gold;bjResume()}const z=await sb.rpc("hazard",{action:"state"});if(!z.error){state.player.gold=z.data.gold;hzResume(z.data)}const cp=await sb.rpc("cup",{action:"state"});if(!cp.error){state.player.gold=cp.data.gold;cupResume(cp.data)}}play()});
  all("[data-b]",d=>bjCall(d.b));
  if($("again"))$("again").onclick=()=>{animId++;anim=null;msg="";joined.bj=true;play()};
  if($("join"))$("join").onclick=()=>{joined[casino]=true;play()};
@@ -499,7 +518,9 @@ function play(){
  if($("cupagain"))$("cupagain").onclick=()=>{cupId++;cup=null;msg="";joined.cup=true;play()};
  if($("hzstart"))$("hzstart").onclick=()=>hzCall("start",+$("hzbet").value);
  if($("hzagain"))$("hzagain").onclick=()=>{hzId++;hz=null;msg="";joined.hz=true;play()};
- all("[data-r]",d=>{room=d.r;msg=ROOMS[room].n+"에 들어섰다.";play()});
+ all("[data-r]",d=>{room=d.r;msg=ROOMS[room].n+(area==="out"?"에 도착했다.":"에 들어섰다.");play()});
+ all("[data-a]",d=>{area=d.a;room=AREAS[area].rooms[0];msg="";play()});
+ if($("areaback"))$("areaback").onclick=()=>{area=null;msg="";play()};
  all("[data-s]",d=>investigate(ROOMS[room].spots[d.s]));
  all("[data-u]",async()=>{if(await call("use")){msg="정신이 맑아진다.";play()}});
  all("[data-j]",async d=>{if(await call("judge",d.j))play()});
