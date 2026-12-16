@@ -217,8 +217,8 @@ function mailView(){
   const what=[m.item&&ITEMS[m.item]?ITEMS[m.item].n:"",m.gold>0?m.gold+"골드":""].filter(Boolean).join(", ");
   const hasGoods=!!what;
   let right;
-  if(m.kept)right=`<span class="dim">보관 중</span><button type="button" data-keep="${m.id}" data-v="0">보관 해제</button>`;
-  else if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+24*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span>${m.message?`<button type="button" data-keep="${m.id}" data-v="1">보관하기</button>`:""}`}
+  if(m.kept)right=`<span class="dim">보관 중</span><button type="button" data-read="${m.id}">다시 읽기</button><button type="button" data-keep="${m.id}" data-v="0">보관 해제</button>`;
+  else if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+24*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span><button type="button" data-read="${m.id}">다시 읽기</button>${m.message?`<button type="button" data-keep="${m.id}" data-v="1">보관하기</button>`:""}`}
   else right=`<button type="button" data-mid="${m.id}">${hasGoods?"받기":"확인"}</button>`;
   return `<div class="mailrow${m.taken&&!m.kept?" taken":""}"><div><div>${esc(m.from)}의 ${hasGoods?"우편":"편지"}${hasGoods?" — "+esc(what):""}</div>${m.message?`<div class="mailmsg">${esc(m.message)}</div>`:""}</div><div class="mailact">${right}</div></div>`;
  };
@@ -246,7 +246,7 @@ function openLetter(m,r){
  const parts=[];if(r.got&&ITEMS[r.got])parts.push(`‘${ITEMS[r.got].n}’`);if(r.gotgold>0)parts.push(r.gotgold+"골드");
  document.getElementById("lt-to").textContent=(state&&state.player?state.player.name:"")+" 님께";
  document.getElementById("lt-body").textContent=m&&m.message?m.message:(parts.length?"약소하나마 보내 드립니다.":"");
- document.getElementById("lt-enc").textContent=(parts.length?"동봉: "+parts.join(", "):"")+(r.loss?"  (이성 −"+r.loss+")":"");
+ document.getElementById("lt-enc").textContent=(parts.length?(r.again?"동봉되었던 물건: ":"동봉: ")+parts.join(", "):"")+(r.loss?"  (이성 −"+r.loss+")":"");
  document.getElementById("lt-from").textContent="— "+(m?m.from:"");
  if(!d.open)d.showModal();
 }
@@ -744,6 +744,7 @@ function play(){
  if($("send"))$("send").onclick=async()=>{const i=$("item").value,to=$("to").value;if(await call("send",i,to)){msg=`${to}에게 ‘${ITEMS[i].n}’을(를) 보냈다.`;play()}};
  if($("mailbox"))$("mailbox").onclick=()=>openMail();
  all("[data-mid]",d=>takeMail(d.mid));
+ all("[data-read]",d=>{const m=(mailList||[]).find(x=>String(x.id)===String(d.read));if(m)openLetter(m,{got:m.item,gotgold:m.gold,loss:0,again:true})});
  all("[data-keep]",d=>keepMail(d.keep,d.v));
  all("[data-mtab]",d=>{mailTab=d.mtab;msg="";play()});
  if($("mailref"))$("mailref").onclick=()=>openMail();
