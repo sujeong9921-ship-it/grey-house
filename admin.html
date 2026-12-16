@@ -62,6 +62,7 @@ textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid 
 #panel-items table{margin-inline:auto}
 #panel-items th,#panel-items td{text-align:center;vertical-align:middle}
 #panel-items .ibox{margin-inline:auto}
+#panel-items input[type=number]{width:5.5em;text-align:center}
 #panel-items .idesc,#panel-items .iname,#panel-items #nname,#panel-items #ndesc,#panel-items #nid{text-align:left}
 #panel-items textarea{resize:vertical;min-height:4.5em}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.chip{display:inline-block;padding:1px 9px;border:1px solid var(--brass);border-radius:11px;font-size:.8rem;color:var(--brass);white-space:nowrap}.chip.full{border-color:#d93a2f;color:#e8a79f}
@@ -156,15 +157,16 @@ function sheet(){
  </div>
  <div role="tabpanel" id="panel-items" aria-labelledby="tab-items" hidden>
  <h2>아이템 관리</h2>
- <p class="dim">여기서 아이템을 추가하고 설명을 쓰면 사이트의 소지품에 바로 반영됩니다(사이트는 약 1분 안에 갱신). 새 아이템은 ‘우편 보내기’나 캐릭터 탭의 소지품 칸으로 지급하세요. 기본 아이템은 삭제할 수 없습니다.</p>
+ <p class="dim">‘최대 보유’는 캐릭터 한 명이 가질 수 있는 최대 갯수이고, 비워 두면 제한이 없습니다. 여기서 아이템을 추가하고 설명을 쓰면 사이트의 소지품에 바로 반영됩니다(사이트는 약 1분 안에 갱신). 새 아이템은 ‘우편 보내기’나 캐릭터 탭의 소지품 칸으로 지급하세요. 기본 아이템은 삭제할 수 없습니다.</p>
  <div class="itemnew"><h3>새 아이템 추가</h3>
  <div class="sendbox"><label>코드 <input id="nid" type="text" maxlength="20" placeholder="영문 소문자·숫자·_" style="width:11em" autocapitalize="off" spellcheck="false"></label>
  <label>이름 <input id="nname" type="text" maxlength="20" placeholder="예: 찻잔" style="width:11em"></label>
- <label><input id="ntrade" type="checkbox" checked> 교환 가능</label></div>
+ <label><input id="ntrade" type="checkbox" checked> 교환 가능</label>
+ <label>최대 보유 <input id="nmax" type="number" min="1" max="99" step="1" placeholder="무제한" style="width:6em"></label></div>
  <div class="sendbox"><label>설명 <textarea id="ndesc" maxlength="200" rows="3" placeholder="소지품에서 이 아이템을 눌렀을 때 보이는 설명 (200자 이내)"></textarea></label></div>
  <div class="sendbox"><label>이미지(선택) <input id="nimg" type="file" accept="image/png,image/jpeg,image/webp"></label><span class="dim" id="nimgnote">없으면 기본 꾸러미 그림이 쓰입니다.</span>
  <button type="button" id="nadd">추가</button> <span id="nres" class="dim" aria-live="polite"></span></div></div>
- <table><thead><tr><th scope="col">이미지</th><th scope="col">코드</th><th scope="col">이름</th><th scope="col">설명</th><th scope="col">교환</th><th scope="col">저장</th><th scope="col">삭제</th></tr></thead><tbody id="ibody"></tbody></table>
+ <table><thead><tr><th scope="col">이미지</th><th scope="col">코드</th><th scope="col">이름</th><th scope="col">설명</th><th scope="col">교환</th><th scope="col">최대 보유</th><th scope="col">저장</th><th scope="col">삭제</th></tr></thead><tbody id="ibody"></tbody></table>
  </div>`;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
  showTab(curTab);
@@ -232,10 +234,11 @@ function renderItems(){
   <td><input type="text" class="iname" maxlength="20" aria-label="이름"></td>
   <td><textarea class="idesc" rows="3" maxlength="200" aria-label="설명"></textarea></td>
   <td><input type="checkbox" class="itrade" aria-label="교환 가능"></td>
+  <td><input type="number" class="imax" min="1" max="99" step="1" placeholder="무제한" aria-label="최대 보유 갯수"></td>
   <td><button type="button" class="isave">저장</button></td>
   <td><button type="button" class="idel" ${it.builtin?"disabled":""}>삭제</button></td>`;
   tr.querySelector(".icode").textContent=it.id;
-  tr.querySelector(".iname").value=it.name;tr.querySelector(".idesc").value=it.desc||"";tr.querySelector(".itrade").checked=!!it.tradable;
+  tr.querySelector(".iname").value=it.name;tr.querySelector(".idesc").value=it.desc||"";tr.querySelector(".itrade").checked=!!it.tradable;tr.querySelector(".imax").value=it.max||"";
   const im=tr.querySelector(".ibox img"),clr=tr.querySelector(".iclear"),file=tr.querySelector(".ifile");
   let img=it.image||null,cleared=false,pend=null;
   const show=()=>{const src=pend||(cleared?null:img)||BSPR[it.id]||null;if(src){im.src=src;im.hidden=false}else{im.removeAttribute("src");im.hidden=true}if(clr)clr.hidden=!(pend||(!cleared&&img))};
@@ -243,8 +246,10 @@ function renderItems(){
   if(file)file.onchange=()=>pickImage(file,u=>{pend=u;cleared=false;show()});
   if(clr)clr.onclick=()=>{pend=null;cleared=true;if(file)file.value="";show()};
   tr.querySelector(".isave").onclick=async()=>{
+   const mxRaw=tr.querySelector(".imax").value.trim(),mx=mxRaw===""?null:Number(mxRaw);
+   if(mx!==null&&(!Number.isInteger(mx)||mx<1||mx>99))return setErr("최대 보유 갯수는 1~99 사이의 정수이거나 비워 두세요.");
    const b=tr.querySelector(".isave");b.disabled=true;
-   const {error}=await sb.rpc("admin_item_save",{p_id:it.id,p_name:tr.querySelector(".iname").value,p_desc:tr.querySelector(".idesc").value,p_tradable:tr.querySelector(".itrade").checked,p_image:pend,p_clear_image:cleared&&!pend});
+   const {error}=await sb.rpc("admin_item_save",{p_id:it.id,p_name:tr.querySelector(".iname").value,p_desc:tr.querySelector(".idesc").value,p_tradable:tr.querySelector(".itrade").checked,p_image:pend,p_clear_image:cleared&&!pend,p_max:mx,p_set_max:true});
    b.disabled=false;
    if(error)return setErr("저장 실패: "+error.message);
    setErr("");await loadItems();itemsChanged();const st=$("stamp");if(st)st.textContent=`아이템 ‘${tr.querySelector(".iname").value.trim()}’ 저장됨 `+new Date().toLocaleTimeString("ko-KR");
@@ -265,12 +270,14 @@ async function addItem(){
  if(!/^[a-z0-9_]{2,20}$/.test(id)){res.className="err";return res.textContent="코드는 영문 소문자·숫자·밑줄 2~20자입니다."}
  if(!name){res.className="err";return res.textContent="이름을 입력하세요."}
  if(itemList.some(x=>x.id===id)){res.className="err";return res.textContent="이미 있는 코드입니다."}
+ const mxR=$("nmax").value.trim(),mxN=mxR===""?null:Number(mxR);
+ if(mxN!==null&&(!Number.isInteger(mxN)||mxN<1||mxN>99)){res.className="err";return res.textContent="최대 보유 갯수는 1~99 사이의 정수이거나 비워 두세요."}
  $("nadd").disabled=true;
  try{
-  const {error}=await sb.rpc("admin_item_save",{p_id:id,p_name:name,p_desc:$("ndesc").value,p_tradable:$("ntrade").checked,p_image:newImg,p_clear_image:false});
+  const {error}=await sb.rpc("admin_item_save",{p_id:id,p_name:name,p_desc:$("ndesc").value,p_tradable:$("ntrade").checked,p_image:newImg,p_clear_image:false,p_max:mxN,p_set_max:true});
   if(error){res.className="err";return res.textContent="추가 실패: "+error.message}
   res.textContent=`‘${name}’ 아이템을 추가했습니다.`;
-  $("nid").value="";$("nname").value="";$("ndesc").value="";$("nimg").value="";newImg=null;$("nimgnote").textContent="없으면 기본 꾸러미 그림이 쓰입니다.";$("ntrade").checked=true;
+  $("nid").value="";$("nname").value="";$("ndesc").value="";$("nimg").value="";$("nmax").value="";newImg=null;$("nimgnote").textContent="없으면 기본 꾸러미 그림이 쓰입니다.";$("ntrade").checked=true;
   await loadItems();itemsChanged();
  }finally{$("nadd").disabled=false}
 }
