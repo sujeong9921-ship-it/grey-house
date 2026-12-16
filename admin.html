@@ -39,7 +39,10 @@ td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8
 textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--brass);border-radius:3px;padding:6px 10px;width:min(100%,34em)}
 .ibox{width:64px;height:64px;border:1px solid var(--brass);background:#1c1d21;display:grid;place-items:center;margin-bottom:6px}
 .ibox img{max-width:100%;max-height:100%;image-rendering:pixelated}.ibox img[hidden]{display:none}
-.ithumb input[type=file]{max-width:140px;font-size:.75rem}
+.ithumb{width:92px}
+.ibtn,.iclear{display:block;width:84px;margin:4px auto 0;padding:3px 0;font-size:.75rem;text-align:center;cursor:pointer;border:1px solid var(--brass);border-radius:3px;background:var(--panel);color:var(--ink)}
+.ibtn:hover,.iclear:hover{background:var(--wax)}
+.iclear[hidden]{display:none}
 .idesc{width:min(100%,26em)}
 #panel-items table{margin-inline:auto}
 #panel-items th,#panel-items td{text-align:center;vertical-align:middle}
@@ -140,6 +143,7 @@ function sheet(){
  timer=setInterval(()=>refresh(false),3000);
 }
 
+const BSPR={"will": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC4AAAAYCAYAAACFms+HAAABHElEQVR42mNgGAWjYHgDRgYGBob3D7f9xyYpKO/FOJCOw+cuFgYGBoZbV84OaOiFR8b+Z2BgYFi5fDFKQOFzFws5PqYGyKhYzsDAwMAwoyMSzka3j2yHv3z2hOahjWzHy2dPGOonHWZgYGBgaMyzxauPZTBkNEKOHFQOJ8exZDl82oxFDAwMDAxZGXE05TfmxRFfHJ7c2ow1E/ILiQ9oEvr47iVWcXPvWkamoVoBkZ3GYVFLLoAlEbo7HJfFm0Kb8OrzW11HlRAfeUmFENATEUHhX3rzhn4Ov3D2AtU9RIqZioqS5Dk8Imcaya3DLhmZ/9QyE1cxDXf4sWNnBmU6xucuqre3CYV42ZMnjCO6VKEJ6JKR+U8o5EdsiAMAo3pr2gNBnBAAAAAASUVORK5CYII=", "ledger": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAqCAYAAACgLjskAAAA4UlEQVR42mNgoDNgZGBgYOjK0vqPLnHx+n+qW7Z0/3VGJnr7kAWXxPtP36liQd+UKoQPLdNwW0gtcOHsBeJ8SC1gYGyAaeGklY/hAnoKwnB2RYEVRZZ1TDhGfBwOSJBicyGlQTp4ssWwSaWjQcrAwMDA8OH7D5IsEeDkwJ/xiQEBDkJEqdtw4B31gpSQYdgcNXRTaUelE0NHpdNoxh/CGb+ifd8QqvGpnfmpEqSEMj1VgxS5bBytnkYz/miQ0jdIqdG3GBxlaV64LIbCAye/UaVvMfJSKc0tLMppG9hsQXcAAOJZUqg6Op/kAAAAAElFTkSuQmCC", "portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAsCAYAAAANUxr1AAAA7klEQVR42mNgGAWjgDLA2JWl9X8wOYhpsIUQCzZBC0sDujvkxPELQyiEYK6lB0CPDSZkiYGIKqJCiIGBgWHSumdUs8Ta0RdDzFjw7NDIZaMOgoGz741JS0OEgL+TGV75jftOUTdRUxMc3b8ZbwIfelUHIbDMSIqB4cMTBgYGBoaVAjIocuFQ8XAjKYaoc89whlZekNQwDqGoc89wJmpYiJGbqEfLIZple3KjZPiGkJ6qHEUWXbr9aDRRjzpo1EGjDhp10KiDBrQuI7YuGjkhhKsRPmgbaAxUHqjC6SB6DslgG4cavGmInqNmQyqXAQCl7DeFQKmbrAAAAABJRU5ErkJggg==", "lamp": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAA+UlEQVR42mNgGAUjHTASq/DQ4qj/pBhsF7uMKLOZBjoEmIZMFMDA/J3H4FERp36EgYGBgWHRTRu4fKK7FSNdQsBSXwMrm25RIHEiCCt7yKUBFko0f76wjfYOQE50pCZSYhLl0ImCYHtTOPvZh88MDCdw5woGBgaG4xdvMIyWhDTNBS8s1g18NiS3FkWuKYd2QURquwBbaIzmgqGTBtYePD1CQyDR3YpxRbP+fwYGBgYpBW2iDH324CoDAwMDQ0TtRcbhVRTDfDZaGVGjVBwtiAZ/16wrS+s/NS0qm3aNcTQKiIqCZ+db/tPSQinDGka85cCdK9dGVhQAAPSdQhofSoXdAAAAAElFTkSuQmCC", "key": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAPCAYAAACInr1QAAAAuElEQVR42mNgGKSAEV2gpq3vP7pYS1URI70dxoLuKB8vD2zq/tPbcUxEOIrBx8sDa0jSPCrRHWVhoAUPnRMXrsEdtGXbDqKiFaYH2RySQwyfo9D59Aw5RmSH4fMhcsjREsDcwDRYiwsWUjVs2baD/g47ceHaf2zRiR6NlBQdyGbB7EIWa6kqgiT+lqoiRuRQQHcEObmSaiEGtQyeCbAldHo6CiXxo4fcQDoKI43BQo7edSUlBTHdAQB6yWeeWrRktAAAAABJRU5ErkJggg==", "salts": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAVCAYAAAByrA+0AAAAdUlEQVR42mNkQAMburz+I/MDyrYxIvNZ0DXcevCBAR9gYiARkKwBxX3zdx77j01RorsVI52dhMsp2JwGD1Zxxr94Fb/8z4zpJEcnGwZHJ5sBjge4H148f8awfOkq3KEjIUsnJw0HDfBgtXJ3xavw+MUbDGQBALDfG22Tctk+AAAAAElFTkSuQmCC", "ring": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAQCAYAAAAI0W+oAAAAzUlEQVR42mNkIBKIikr9xyb++vUzRmL0szCQAErZmVD43T//Ea2XiRhFVlZu//HJ4ZOHAUZiLLl9+wpBx6iq6jAcO7aLkSpBhx4nuOKN5KBD9w16xCPzb9++gjeImcjxCTmpjomBToBuFjGusLLCG6GTGHgYYPGELZhgCUJVVYchj+EL7gx7+NEj/E6R00IxFF+qw2cWweRt+OgaA4OqDjxloRuuCpUzfHSN8iIIbgjUUKxy1CzriDV0QFMd3EfnP32iiQWGfHwMDAwMDAAaqlH3rBwsXgAAAABJRU5ErkJggg=="};
 let itemList=[],itemKey="",newImg=null;
 async function loadItems(){
  const {data,error}=await sb.rpc("items_list");
@@ -190,7 +194,7 @@ function renderItems(){
  body.innerHTML="";
  for(const it of itemList){
   const tr=document.createElement("tr");
-  tr.innerHTML=`<td class="ithumb"><div class="ibox"><img alt="" hidden></div><input type="file" accept="image/png,image/jpeg,image/webp" class="ifile" aria-label="이미지 변경"><button type="button" class="iclear" hidden>${it.builtin?"기본 그림으로":"이미지 삭제"}</button>${it.builtin?'<span class="dim">없으면 기본 그림</span>':''}</td>
+  tr.innerHTML=`<td class="ithumb"><div class="ibox"><img alt="" hidden></div><label class="ibtn">이미지 추가<input type="file" accept="image/png,image/jpeg,image/webp" class="ifile" aria-label="이미지 추가" hidden></label><button type="button" class="iclear" hidden>${it.builtin?"기본 그림으로":"이미지 삭제"}</button></td>
   <td><code class="icode"></code>${it.builtin?' <span class="badge">기본</span>':''}</td>
   <td><input type="text" class="iname" maxlength="20" aria-label="이름"></td>
   <td><textarea class="idesc" rows="3" maxlength="200" aria-label="설명"></textarea></td>
@@ -201,7 +205,7 @@ function renderItems(){
   tr.querySelector(".iname").value=it.name;tr.querySelector(".idesc").value=it.desc||"";tr.querySelector(".itrade").checked=!!it.tradable;
   const im=tr.querySelector(".ibox img"),clr=tr.querySelector(".iclear"),file=tr.querySelector(".ifile");
   let img=it.image||null,cleared=false,pend=null;
-  const show=()=>{const src=pend||(cleared?null:img);if(src){im.src=src;im.hidden=false}else{im.removeAttribute("src");im.hidden=true}if(clr)clr.hidden=!(pend||(!cleared&&img))};
+  const show=()=>{const src=pend||(cleared?null:img)||BSPR[it.id]||null;if(src){im.src=src;im.hidden=false}else{im.removeAttribute("src");im.hidden=true}if(clr)clr.hidden=!(pend||(!cleared&&img))};
   show();
   if(file)file.onchange=()=>pickImage(file,u=>{pend=u;cleared=false;show()});
   if(clr)clr.onclick=()=>{pend=null;cleared=true;if(file)file.value="";show()};
