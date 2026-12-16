@@ -29,6 +29,8 @@ td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8
 .tab.sel,.tab.sel:hover{background:var(--brass);color:#1c1d21}
 [role=tabpanel][hidden]{display:none}
 .sendbox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}.sendbox label{display:flex;gap:6px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.chip{display:inline-block;padding:1px 9px;border:1px solid var(--brass);border-radius:11px;font-size:.8rem;color:var(--brass);white-space:nowrap}.chip.full{border-color:#d93a2f;color:#e8a79f}
+.qreset{font-size:.8rem;padding:2px 8px}
 tr.dirty{background:#2b2a1d}
 .badge{display:block;color:var(--brass);font-size:.8em}
 th,td:last-child button{white-space:nowrap}
@@ -82,7 +84,7 @@ function sheet(){
  <p class="err" id="err" aria-live="polite"></p>
  <div class="tabs" role="tablist" aria-label="관리 구분"><button type="button" role="tab" class="tab" id="tab-chars" aria-controls="panel-chars" data-tab="chars">캐릭터</button><button type="button" role="tab" class="tab" id="tab-mail" aria-controls="panel-mail" data-tab="mail">우편 보내기</button></div>
  <div role="tabpanel" id="panel-chars" aria-labelledby="tab-chars">
- <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">금일 식사</th><th scope="col">소지품</th><th scope="col">초상화</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
+ <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">금일 식사</th><th scope="col">오늘 이용 횟수</th><th scope="col">소지품</th><th scope="col">초상화</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
  </div>
  <div role="tabpanel" id="panel-mail" aria-labelledby="tab-mail" hidden>
@@ -168,6 +170,10 @@ async function refresh(manual){
    r.base=p;
    if(!r.dirty)fill(r,p);
    r.pv.hidden=!p.has_portrait;r.pn.hidden=!!p.has_portrait;r.pv.onclick=()=>showPortrait(p.id,r.base.name);
+   {const l=p.limits||{search_left:3,casino_left:3,cup_left:1};
+    const set=(el,name,left,max)=>{el.textContent=`${name} ${max-left}/${max}`;el.classList.toggle("full",left<=0);el.title=left<=0?"오늘 한도 소진":`남은 횟수 ${left}`};
+    set(r.qs,"조사",l.search_left,3);set(r.qc,"카지노",l.casino_left,3);set(r.qu,"구슬",l.cup_left,1);
+    r.qr.onclick=async()=>{r.qr.disabled=true;const {error}=await sb.rpc("admin_reset_quota",{p_id:p.id});r.qr.disabled=false;if(error)return setErr("초기화 실패: "+error.message);setErr("");refresh(true)}}
    r.mv.textContent=p.claimed_today?"참석 완료":"미참석";r.mv.className="mv "+(p.claimed_today?"ok":"no");
    r.ml.textContent=p.last_claim?"마지막 "+p.last_claim:"기록 없음";
    r.ip.textContent=p.last_ip||"기록 없음";
@@ -183,12 +189,13 @@ function makeRow(p){
  const tr=document.createElement("tr");
  tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span></th>
  <td class="gold"><input type="number" min="0" max="1000000" step="1" aria-label="소지금"></td>
+ <td class="quota"><div class="chips"><span class="chip" data-q="search"></span><span class="chip" data-q="casino"></span><span class="chip" data-q="cup"></span></div><button type="button" class="qreset">횟수 초기화</button></td>
  <td class="meal"><span class="mv"></span><br><span class="dim ml"></span></td>
  <td><div class="items">${Object.keys(ITEMS).map(k=>`<label><input type="checkbox" value="${k}"> ${ITEMS[k]}</label>`).join("")}</div></td>
  <td class="por"><button type="button" class="pv" hidden>보기</button><span class="dim pn">없음</span></td>
  <td class="seen"><span class="ip"></span><br><span class="dim when"></span></td>
  <td><button type="button" disabled>저장</button></td>`;
- const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],pv:tr.querySelector(".pv"),pn:tr.querySelector(".pn"),ip:tr.querySelector(".ip"),mv:tr.querySelector(".mv"),ml:tr.querySelector(".ml"),when:tr.querySelector(".when"),btn:tr.querySelector("td:last-child button"),badge:tr.querySelector(".badge")};
+ const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],pv:tr.querySelector(".pv"),pn:tr.querySelector(".pn"),ip:tr.querySelector(".ip"),qs:tr.querySelector('[data-q="search"]'),qc:tr.querySelector('[data-q="casino"]'),qu:tr.querySelector('[data-q="cup"]'),qr:tr.querySelector(".qreset"),mv:tr.querySelector(".mv"),ml:tr.querySelector(".ml"),when:tr.querySelector(".when"),btn:tr.querySelector("td:last-child button"),badge:tr.querySelector(".badge")};
  tr.querySelector(".nm").textContent=p.name;
  const mark=()=>{r.dirty=true;tr.classList.add("dirty");r.badge.hidden=false;r.btn.disabled=false};
  r.gold.oninput=mark;r.boxes.forEach(b=>b.onchange=mark);
