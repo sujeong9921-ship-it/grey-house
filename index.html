@@ -61,10 +61,10 @@ button:disabled{opacity:.4;cursor:default;background:var(--panel)}
 .cups.pick .cupw:hover .ball,.cups.pick .cupw:focus-visible .ball{transform:translateY(-.7rem)}
 .cupw:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.cupc,.cups .ball{transition:none}}
-dialog#howto,dialog#pdlg,dialog#usedlg{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
-dialog#howto::backdrop,dialog#pdlg::backdrop,dialog#usedlg::backdrop{background:#000a}
-dialog#howto h2,dialog#pdlg h2,dialog#usedlg h2{margin:0 0 8px}
-dialog#usedlg{width:min(92vw,380px);text-align:center}
+dialog#howto,dialog#pdlg,dialog#usedlg,dialog#mealdlg{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
+dialog#howto::backdrop,dialog#pdlg::backdrop,dialog#usedlg::backdrop,dialog#mealdlg::backdrop{background:#000a}
+dialog#howto h2,dialog#pdlg h2,dialog#usedlg h2,dialog#mealdlg h2{margin:0 0 8px;font-size:1.15rem}
+dialog#usedlg,dialog#mealdlg{width:min(92vw,380px);text-align:center}
 dialog#usedlg [hidden]{display:none}
 dialog#pdlg{width:min(92vw,440px)}
 #pcanvas{display:block;width:180px;height:240px;margin:8px auto;border:4px double var(--brass);background:#1c1d21;image-rendering:auto}
@@ -233,19 +233,38 @@ async function logout(){if(!demo)await sb.auth.signOut();demo=false;state=null;p
 const MENU={room:"객실",reward:"식사 참석",inv:"소지품",game:"카지노",shop:"상점",search:"조사하기"};
 const kstDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Seoul"});
 function rewardView(p){
- const done=p.last_claim===kstDay();
  return `<h2>식사 참석</h2><div class="room-scene">${DINING_IMG}</div>
- <p>하루에 한 번 식사에 참석하면 품위 유지비로 10골드를 받습니다.</p>${done?'<p class="dim">오늘은 이미 식사에 참석했습니다.</p>':""}
+ <p>하루에 한 번 식사에 참석하면 품위 유지비로 10골드를 받고, 체력을 1~5 회복합니다.</p>
  <p>소지금 <b>${p.gold||0}골드</b></p><div class="row"><button id="claim">식사하기</button></div>`;
 }
+const POUCH_FULL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAAADfUlEQVR42u3dTUtUURgH8DMpRIVFEdELTEQxhBQZiGDRBwiSVoEbae867AO0Ulr7BdzYqsJV4LoI2kQiUi1C7VWpUMvaNC10d64wzr3O3Hvn91s+MKOe/j33Ppx7ZkIAAAAAAAAAAAAgAxVL0LiJ0d56s68dm5y31gn2WQIEEAEEAaTjdFuCxgeO4ZGhNG9ZN5jogAggCCACCCUfQtLsXOTp9yvzsKIDIoAIIAgghhA7F9ump2Yyfa1dFB0QAQQBRADB41gtHUzQARFAEEAEEAwhYa8Ol+f9MTAdEAQQAUQALQGGkAw8mV1NqM5k/H6phpWmB5PlD/+i2rXaiej9nr/9VtEBQQARQBBAgo/ozV7SDTjJ8j6Y6IAIIAIIAoghpPSSBpj+C8dy8/u9ev89lGGHQwdEAEEAEUAo/RCy+OJ+x++OVAfHPY4FAogAggAigCCACCAIIAIIoUg7Ia04/5H3x7FCic+J6IAIIAIIAkjw6VhFkGZoSLrJb8WNf57+Xh0QBBABRAAtAcFOSCjEofGyyNPhdx0Ql2AEEASQYCekTC5Wjzf92oXFVenQARFAEEAEEAwhezNwNPp+ZRlMdthdasuXH+qAuAQjgCCAGEJCER69ynrgMJjogAggCCACCAKIAIIAIoAggAQ7IcGB8/Jq1yNaOiAuwQggCCCGELbduns9qn1Zij9VqrbxJ6p1dcX/r8/XTka1hw+e6oCihgAigCCAGELY8nN1I6qtLP+Ias9m56La5atno9rBQ/uDj+3VAXEJBgFEAKFFQ8gON7NNP6KVdBg868Pqm7/+RrWPK2tR7dSZo1FtY20zqq0n1NABEUAEEAQQQ0iBZT2YrP+Oh5D5N0tR7fadgaj2+NHL0MjuSPBlhTogLsEIIAgghpDWyXp3JOsvHKwNnItql/qqUW3u9WJo5PwHOiACCAKIAEIGQ8jEaG+92deOTc5X8rwwPUcOxIvV3RXV3i18jmp9/fEA03P4QOj0XQ8dEJdgEEAEEHY1hCQNHMMjQ2l+dr3BwaTejoW5dzo+6/Hp63pUu3HzSryoCZ+OlXR2JGlAaIU8DY86IC7BCCAIIIaQ3d58Znozm6eb4+rgeG7+kdKsS5IWDY86IC7BIIAIICSq5OnGOs3N8fTUTOEe+WrXuqRhJwSXYBBABBAKO4R02hkT66IDIoAggAggbPkPjgL0C/XQlJYAAAAASUVORK5CYII=",POUCH_EMPTY="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACgCAYAAACLz2ctAAABs0lEQVR42u3dsU3DQBgF4AdiAhQxQZSCOhUlygAMwAQZgCEYgAkYgAEiSipqiigTRIgVzAJXnDBg3+X7ykiRiP30H093lhMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+BNnLkFys7oa5vK3vO2PJ3VPzsUPAUQAQQBRQhSE/s2p6JiACCACCAKIEtKEx+11VTF52X12e+PuNov89BooISCACCAC6BKghGT87sj97arqu8+v++Z+75jfViorD08fSggIIAKIAMJkLtLPcaKqYlL6bE7FpLZwmIAggAggCCCxExLPiTRS2ErH2abaHTEBsQQjgCCAxE5Iq9bLS3ezbDABQQARQBBAYicko3Y9SoXj/fCl6BSUrsucdkdMQCzBCCAIIEpIs0ev/qMglP6h77mYmIBYgkEAEUBI78exanc94siXCQgCiACCAKKEkNafnxmm2B0xAbEEI4AggCghseuBCYgAggAigJBTeSZEMYlnQkAAEUAQQJQQxUThMAGxBIMAIoDgZYVeVpiRb5c3AUEAEUAEEAAAAAAAAPh13z8cYC5DICxYAAAAAElFTkSuQmCC";
+function mealDialog(text,img,sub){
+ let d=document.getElementById("mealdlg");
+ if(!d){
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="mealdlg" aria-labelledby="mealtext"><img id="mealimg" alt="" style="display:block;margin:0 auto 8px;width:160px;height:160px;image-rendering:pixelated"><h2 id="mealtext"></h2><p id="mealsub" class="dim"></p><div class="row" style="justify-content:center"><button type="button" id="mealok">확인</button></div></dialog>`);
+  d=document.getElementById("mealdlg");
+  document.getElementById("mealok").onclick=()=>d.close();
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+ }
+ document.getElementById("mealimg").src=img;
+ document.getElementById("mealtext").textContent=text;
+ document.getElementById("mealsub").textContent=sub||"";
+ if(!d.open)d.showModal();
+}
+const MEAL_DONE="금일 품위 유지비를 이미 지급받으셨습니다.";
 async function claim(){
- if(state&&state.player&&state.player.last_claim===kstDay()){alert("다음날 다시 방문해주세요.");return}
+ if(state&&state.player&&state.player.last_claim===kstDay()){mealDialog(MEAL_DONE,POUCH_EMPTY);return}
  if(demo){msg="둘러보기에서는 서버 기능이 동작하지 않습니다.";return play()}
  if(busy)return;busy=true;
  let res;
  try{res=await sb.rpc("claim_reward")}finally{busy=false}
  if(res.error){msg="식사에 참석하지 못했습니다. "+res.error.message;return play()}
- if(await call("state")){if(!res.data.claimed){alert("다음날 다시 방문해주세요.");return play()}msg="식사에 참석했습니다. 품위 유지비 10골드를 받았습니다.";play()}
+ if(await call("state")){
+  if(!res.data.claimed){mealDialog(MEAL_DONE,POUCH_EMPTY);return play()}
+  const h=res.data.heal|0;
+  play();
+  mealDialog("금일 품위 유지비를 지급드립니다.",POUCH_FULL,"10골드"+(h>0?" · 체력 +"+h+" 회복":" · 체력은 이미 가득 찼습니다")+" (체력 "+res.data.hp+"/10)");
+ }
 }
 const card=(c,fresh)=>`<span class="card ${Math.floor(c/13)%2?"red":""} ${fresh?"new":""}">${"A,2,3,4,5,6,7,8,9,10,J,Q,K".split(",")[c%13]}${"♠♥♦♣"[Math.floor(c/13)]}</span>`;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -618,7 +637,7 @@ function play(){
   search:()=>searchView(p)
  }[tab]();
  app.innerHTML=`<div class="top"><b>그레이 백작가의 ■■</b><button id="out">로그아웃</button></div>
- <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${(portraitImg||PORTRAIT_URL)?`<img src="${esc(portraitImg||PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#5a5d64"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#5a5d64"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p><button type="button" class="linkbtn" id="pedit">초상화 편집</button></div><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>이성</span><span>${p.san}</span></div><meter min="0" max="100" value="${p.san}"></meter>
+ <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${(portraitImg||PORTRAIT_URL)?`<img src="${esc(portraitImg||PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#5a5d64"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#5a5d64"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p><button type="button" class="linkbtn" id="pedit">초상화 편집</button></div><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>체력</span><span>${p.hp??10} / 10</span></div><meter min="0" max="10" value="${p.hp??10}"></meter><div><span>이성</span><span>${p.san}</span></div><meter min="0" max="100" value="${p.san}"></meter>
  ${Object.keys(STATS).map(k=>`<div><span>${STATS[k]}</span><b>${p.stats[k]}</b></div><meter min="0" max="80" value="${p.stats[k]}"></meter>`).join("")}</aside></div>
  <section>${view}${msg?`<div class="box" aria-live="polite">${esc(msg)}</div>`:""}</section>
  <nav aria-label="메뉴">${Object.keys(MENU).map(k=>`<button data-t="${k}" ${k===tab?'aria-current="page"':""}>${MENU[k]}</button>`).join("")}</nav></div>`;
