@@ -122,6 +122,10 @@ dialog#letterdlg::backdrop{background:#000b}
 nav{display:grid;gap:8px}nav button[aria-current=page]{background:var(--wax)}
 aside{background:var(--panel);border:1px solid var(--brass);padding:12px}
 aside div{display:flex;justify-content:space-between}
+aside #statlist[hidden]{display:none}
+aside #statlist{display:block}
+aside #statlist div{display:flex}
+aside .linkbtn{margin-top:8px}
 meter{width:100%}
 meter::-webkit-meter-optimum-value,meter::-webkit-meter-suboptimum-value,meter::-webkit-meter-even-less-good-value{background:var(--brass)}
 meter::-moz-meter-bar{background:var(--brass)}
@@ -210,7 +214,7 @@ async function call(action,a=null,b=null,s=null){
   state=data;return data;
  }finally{busy=false}
 }
-let mailList=null,mailTab="inbox";
+let statsOpen=false,mailList=null,mailTab="inbox";
 async function openMail(){
  if(demo){msg="둘러보기에서는 서버 기능이 동작하지 않습니다.";return play()}
  animId++;hzId++;cupId++;if(tab!=="mail")mailTab="inbox";tab="mail";msg="";
@@ -747,7 +751,8 @@ function play(){
  }[tab]();
  app.innerHTML=`<div class="top"><b>그레이 백작가의 ■■</b><button id="out">로그아웃</button></div>
  <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${(portraitImg||PORTRAIT_URL)?`<img src="${esc(portraitImg||PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#5a5d64"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#5a5d64"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p><button type="button" class="linkbtn" id="pedit">초상화 편집</button></div><button type="button" id="mailbox" class="mailbox${tab==='mail'?' on':''}" aria-label="우편함${state.mail?', 새 우편 '+state.mail+'통':''}"><span>✉ 우편함</span>${state.mail?`<i class="dot" aria-hidden="true"></i>`:""}</button><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>체력</span><span>${p.hp??10} / 10</span></div><meter min="0" max="10" value="${p.hp??10}"></meter><div><span>이성</span><span>${p.san} / 10</span></div><meter min="0" max="10" value="${p.san}"></meter>
- ${Object.keys(STATS).map(k=>`<div><span>${STATS[k]}</span><b>${p.stats[k]}</b></div><meter min="0" max="80" value="${p.stats[k]}"></meter>`).join("")}</aside></div>
+ <button type="button" id="statmore" class="linkbtn" aria-expanded="${statsOpen}" aria-controls="statlist">${statsOpen?"스탯 접기 ▴":"더보기 ▾"}</button>
+ <div id="statlist" ${statsOpen?"":"hidden"}>${Object.keys(STATS).map(k=>`<div><span>${STATS[k]}</span><b>${p.stats[k]}</b></div><meter min="0" max="80" value="${p.stats[k]}"></meter>`).join("")}</div></aside></div>
  <section>${view}${msg?`<div class="box" aria-live="polite">${esc(msg)}</div>`:""}</section>
  <nav aria-label="메뉴">${Object.keys(MENU).map(k=>`<button data-t="${k}" ${k===tab?'aria-current="page"':""}>${MENU[k]}</button>`).join("")}</nav></div>`;
  const all=(q,f)=>app.querySelectorAll(q).forEach(b=>b.onclick=()=>f(b.dataset));
@@ -775,6 +780,7 @@ function play(){
  if($("claim"))$("claim").onclick=claim;
  if($("send"))$("send").onclick=async()=>{const i=$("item").value,to=$("to").value;if(await call("send",i,to)){msg=`${to}에게 ‘${ITEMS[i].n}’을(를) 보냈다.`;play()}};
  if($("mailbox"))$("mailbox").onclick=()=>openMail();
+ if($("statmore"))$("statmore").onclick=()=>{statsOpen=!statsOpen;$("statlist").hidden=!statsOpen;$("statmore").textContent=statsOpen?"스탯 접기 ▴":"더보기 ▾";$("statmore").setAttribute("aria-expanded",statsOpen)};
  all("[data-mid]",d=>takeMail(d.mid));
  all("[data-read]",d=>{const m=(mailList||[]).find(x=>String(x.id)===String(d.read));if(m)openLetter(m,{got:m.item,gotgold:m.gold,loss:0,again:true})});
  all("[data-keep]",d=>keepMail(d.keep,d.v));
