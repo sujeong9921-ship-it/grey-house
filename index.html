@@ -190,8 +190,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 
 
 const animating=()=>(anim&&["dealing","dealer"].includes(anim.phase))||(hz&&hz.phase==="rolling")||(cup&&["show","shuffle","reveal"].includes(cup.phase));
+let itemTick=0;
 setInterval(async()=>{
  if(demo||busy||!state||!state.player||animating())return;
+ if(++itemTick%15===0)loadItems();
  const r=await sb.rpc("game",{action:"state"});
  if(r.error||!r.data||!r.data.player||busy||animating())return;
  const o=state.player,n=r.data.player;
@@ -298,6 +300,7 @@ function login(note=""){
 async function start(){
  try{sb.rpc("touch").then(()=>{},()=>{})}catch(e){}
  if(!await call("state"))return login("서버에 연결하지 못했습니다.");
+ await loadItems();
  try{const pr=await sb.rpc("portrait_get");portraitImg=(!pr.error&&typeof pr.data==="string"&&pr.data.startsWith("data:image/"))?pr.data:""}catch(e){portraitImg=""}
  state.player?play():create();
 }
@@ -314,6 +317,22 @@ function create(){
  };
  draw();
 }
+const GENERIC_ITEM="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAA6klEQVR42mNgGAUjCnRlaf3vytL6T0gMH2Ah1iIGBgaGiFhfmND/smnXGLuytP4jizEwMDCUTbvGiM8sJmIsJGQIKeoYSQ1SmI9WLN7MgMwm1lFMpFhYNu0a44rFm1HESLGMZB+ixykpwY0z0VipieFNcSsWJqIE6YY9b/CqP3brFSPBVBrjpEbQpbD4w6d2yb5blMUhNQALsS6DAZ94a6LVEm2hiYoQ0QbgU3vmzruBD1K6W4iRhx4dL/9PTQvkLDsZR3iQWqmJ/ceX8kpq/VH4Pc0b8aZS9JJm+Afp8LeQhdgiiZTia2QDAFwyWuw1ccrJAAAAAElFTkSuQmCC";
+const BUILTIN_ITEM_IDS=Object.keys(ITEMS);
+async function loadItems(){
+ try{
+  const r=await sb.rpc("items_list");
+  if(r.error||!Array.isArray(r.data)||!r.data.length)return false;
+  const ids=new Set(r.data.map(x=>x.id));
+  for(const k of Object.keys(ITEMS))if(!ids.has(k))delete ITEMS[k];
+  for(const x of r.data){
+   const img=typeof x.image==="string"&&/^data:image\/png;base64,/.test(x.image)?x.image:"";
+   ITEMS[x.id]={n:String(x.name),d:String(x.desc||""),core:!x.tradable,use:x.id==="salts"?1:0,img};
+  }
+  return true;
+ }catch(e){return false}
+}
+const itemSprite=k=>SHELF_SPR[k]||(ITEMS[k]&&ITEMS[k].img)||GENERIC_ITEM;
 const lim=()=>Object.assign({search_left:3,casino_left:3,cup_left:1},(state&&state.limits)||{});
 const usedCasino=cup=>{if(!state)return;const l=lim();l.casino_left=Math.max(0,l.casino_left-1);if(cup)l.cup_left=Math.max(0,l.cup_left-1);state.limits=l};
 const lossText=r=>r.loss?`\n이성 −${r.loss}`:"";
@@ -633,18 +652,22 @@ const SHELF_BASE=`<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAA
 const SHELF_SPR={"will": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC4AAAAYCAYAAACFms+HAAABHElEQVR42mNgGAWjYHgDRgYGBob3D7f9xyYpKO/FOJCOw+cuFgYGBoZbV84OaOiFR8b+Z2BgYFi5fDFKQOFzFws5PqYGyKhYzsDAwMAwoyMSzka3j2yHv3z2hOahjWzHy2dPGOonHWZgYGBgaMyzxauPZTBkNEKOHFQOJ8exZDl82oxFDAwMDAxZGXE05TfmxRFfHJ7c2ow1E/ILiQ9oEvr47iVWcXPvWkamoVoBkZ3GYVFLLoAlEbo7HJfFm0Kb8OrzW11HlRAfeUmFENATEUHhX3rzhn4Ov3D2AtU9RIqZioqS5Dk8Imcaya3DLhmZ/9QyE1cxDXf4sWNnBmU6xucuqre3CYV42ZMnjCO6VKEJ6JKR+U8o5EdsiAMAo3pr2gNBnBAAAAAASUVORK5CYII=", "ledger": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAqCAYAAACgLjskAAAA4UlEQVR42mNgoDNgZGBgYOjK0vqPLnHx+n+qW7Z0/3VGJnr7kAWXxPtP36liQd+UKoQPLdNwW0gtcOHsBeJ8SC1gYGyAaeGklY/hAnoKwnB2RYEVRZZ1TDhGfBwOSJBicyGlQTp4ssWwSaWjQcrAwMDA8OH7D5IsEeDkwJ/xiQEBDkJEqdtw4B31gpSQYdgcNXRTaUelE0NHpdNoxh/CGb+ifd8QqvGpnfmpEqSEMj1VgxS5bBytnkYz/miQ0jdIqdG3GBxlaV64LIbCAye/UaVvMfJSKc0tLMppG9hsQXcAAOJZUqg6Op/kAAAAAElFTkSuQmCC", "portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAsCAYAAAANUxr1AAAA7klEQVR42mNgGAWjgDLA2JWl9X8wOYhpsIUQCzZBC0sDujvkxPELQyiEYK6lB0CPDSZkiYGIKqJCiIGBgWHSumdUs8Ta0RdDzFjw7NDIZaMOgoGz741JS0OEgL+TGV75jftOUTdRUxMc3b8ZbwIfelUHIbDMSIqB4cMTBgYGBoaVAjIocuFQ8XAjKYaoc89whlZekNQwDqGoc89wJmpYiJGbqEfLIZple3KjZPiGkJ6qHEUWXbr9aDRRjzpo1EGjDhp10KiDBrQuI7YuGjkhhKsRPmgbaAxUHqjC6SB6DslgG4cavGmInqNmQyqXAQCl7DeFQKmbrAAAAABJRU5ErkJggg==", "lamp": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAA+UlEQVR42mNgGAUjHTASq/DQ4qj/pBhsF7uMKLOZBjoEmIZMFMDA/J3H4FERp36EgYGBgWHRTRu4fKK7FSNdQsBSXwMrm25RIHEiCCt7yKUBFko0f76wjfYOQE50pCZSYhLl0ImCYHtTOPvZh88MDCdw5woGBgaG4xdvMIyWhDTNBS8s1g18NiS3FkWuKYd2QURquwBbaIzmgqGTBtYePD1CQyDR3YpxRbP+fwYGBgYpBW2iDH324CoDAwMDQ0TtRcbhVRTDfDZaGVGjVBwtiAZ/16wrS+s/NS0qm3aNcTQKiIqCZ+db/tPSQinDGka85cCdK9dGVhQAAPSdQhofSoXdAAAAAElFTkSuQmCC", "key": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAPCAYAAACInr1QAAAAuElEQVR42mNgGKSAEV2gpq3vP7pYS1URI70dxoLuKB8vD2zq/tPbcUxEOIrBx8sDa0jSPCrRHWVhoAUPnRMXrsEdtGXbDqKiFaYH2RySQwyfo9D59Aw5RmSH4fMhcsjREsDcwDRYiwsWUjVs2baD/g47ceHaf2zRiR6NlBQdyGbB7EIWa6kqgiT+lqoiRuRQQHcEObmSaiEGtQyeCbAldHo6CiXxo4fcQDoKI43BQo7edSUlBTHdAQB6yWeeWrRktAAAAABJRU5ErkJggg==", "salts": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAVCAYAAAByrA+0AAAAdUlEQVR42mNkQAMburz+I/MDyrYxIvNZ0DXcevCBAR9gYiARkKwBxX3zdx77j01RorsVI52dhMsp2JwGD1Zxxr94Fb/8z4zpJEcnGwZHJ5sBjge4H148f8awfOkq3KEjIUsnJw0HDfBgtXJ3xavw+MUbDGQBALDfG22Tctk+AAAAAElFTkSuQmCC", "ring": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAQCAYAAAAI0W+oAAAAzUlEQVR42mNkIBKIikr9xyb++vUzRmL0szCQAErZmVD43T//Ea2XiRhFVlZu//HJ4ZOHAUZiLLl9+wpBx6iq6jAcO7aLkSpBhx4nuOKN5KBD9w16xCPzb9++gjeImcjxCTmpjomBToBuFjGusLLCG6GTGHgYYPGELZhgCUJVVYchj+EL7gx7+NEj/E6R00IxFF+qw2cWweRt+OgaA4OqDjxloRuuCpUzfHSN8iIIbgjUUKxy1CzriDV0QFMd3EfnP32iiQWGfHwMDAwMDAAaqlH3rBwsXgAAAABJRU5ErkJggg=="};
 const SHELF_SIZE={"will": [46, 24], "ledger": [28, 42], "portrait": [36, 44], "lamp": [32, 40], "key": [38, 15], "salts": [12, 21], "ring": [26, 16]};
 const SHELF_SLOT={will:[70,84],ledger:[150,84],portrait:[240,84],lamp:[70,152],key:[150,152],ring:[232,152]};
+const CUSTOM_SLOT=[[170,220],[203,220],[236,220],[269,220],[302,220]];
 const SALTS_SLOT=[[50,220],[74,220],[98,220],[122,220]];
 function shelfView(p){
- const place=(k,cx,bottom,n)=>{const [w,h]=SHELF_SIZE[k];
-  return `<button type="button" class="shelf-item" data-i="${k}" style="left:${((cx-w/2)/3.2).toFixed(2)}%;top:${((bottom-h)/2.4).toFixed(2)}%;width:${(w/3.2).toFixed(2)}%" aria-label="${ITEMS[k].n}${n>1?" "+n+"개":""}"><img src="${SHELF_SPR[k]}" alt=""></button>`};
+ const place=(k,cx,bottom,n)=>{const [w,h]=SHELF_SIZE[k]||[28,28];
+  return `<button type="button" class="shelf-item" data-i="${k}" style="left:${((cx-w/2)/3.2).toFixed(2)}%;top:${((bottom-h)/2.4).toFixed(2)}%;width:${(w/3.2).toFixed(2)}%" aria-label="${ITEMS[k].n}${n>1?" "+n+"개":""}"><img src="${itemSprite(k)}" alt=""></button>`};
  let out=Object.keys(SHELF_SLOT).filter(k=>p.inv.includes(k)).map(k=>place(k,...SHELF_SLOT[k],1)).join("");
+ const custom=[...new Set(p.inv)].filter(k=>ITEMS[k]&&!SHELF_SIZE[k]);
+ custom.slice(0,CUSTOM_SLOT.length).forEach((k,i)=>{out+=place(k,...CUSTOM_SLOT[i],p.inv.filter(x=>x===k).length)});
+ const over=custom.slice(CUSTOM_SLOT.length);
  const ns=p.inv.filter(i=>i==="salts").length;
  for(let i=0;i<Math.min(ns,SALTS_SLOT.length);i++)out+=place("salts",...SALTS_SLOT[i],ns);
  return `<div class="room-scene" role="group" aria-label="소지품 선반">${SHELF_BASE}${out}</div>
- <p id="itemcap" class="dim" aria-live="polite">${p.inv.length?"선반의 물건을 눌러 살펴보세요.":"선반이 비어 있다. ‘조사하기’에서 물건을 찾아보세요."}</p>`;
+ <p id="itemcap" class="dim" aria-live="polite">${p.inv.length?"선반의 물건을 눌러 살펴보세요.":"선반이 비어 있다. ‘조사하기’에서 물건을 찾아보세요."}</p>${over.length?`<div class="row"><span class="dim">선반에 다 올리지 못한 물건:</span>${over.map(k=>`<button type="button" data-i="${k}">${esc(ITEMS[k].n)}</button>`).join("")}</div>`:""}`;
 }
 function invView(p){
- const gifts=p.inv.filter(i=>!ITEMS[i].core).map(i=>`<option value="${i}">${ITEMS[i].n}</option>`).join("");
+ const gifts=p.inv.filter(i=>ITEMS[i]&&!ITEMS[i].core).map(i=>`<option value="${i}">${ITEMS[i].n}</option>`).join("");
  return `<h2>소지품</h2>${shelfView(p)}
  <h3>양도</h3>${gifts&&state.others.length?`<div class="row"><select id="item">${gifts}</select><select id="to">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select><button id="send">보내기</button></div>`:`<p class="dim">보낼 물건과 다른 캐릭터가 있어야 합니다.</p>`}`;
 }
@@ -724,7 +747,7 @@ function openUse(k){
   document.getElementById("usecancel").hidden=!confirm;
   document.getElementById("usego").hidden=!it.use;
  };
- document.getElementById("useimg").src=SHELF_SPR[k]||"";
+ document.getElementById("useimg").src=itemSprite(k);
  let step=0;show(false);
  document.getElementById("usego").onclick=async()=>{
   if(!step){step=1;show(true);return}
