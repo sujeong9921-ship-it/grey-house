@@ -589,7 +589,7 @@ function roomView(p){
  return `<h2>객실</h2><div class="room-scene">${ROOM_SVG}</div><p>당신에게 내어진 손님방이다. 창밖에는 안개가 깔려 있고, 탁자 위에는 백작의 초대장이 놓여 있다.</p>
  <p class="dim">조사한 곳 ${p.done.length} / ${total} · 소지품 ${p.inv.length}개 · 소지금 ${p.gold||0}골드</p>
  ${noReward?`<p>오늘의 식사에 아직 참석하지 않았습니다.</p>`:""}
- <div class="row"><button data-t="search">저택 조사하기</button><button data-t="inv">소지품 보기</button>${noReward?'<button data-t="reward">식사에 참석하기</button>':""}</div>`;
+ ${noReward?'<div class="row"><button data-t="reward">식사에 참석하기</button></div>':""}`;
 }
 function searchView(p){
  if(!area)return `<h2>조사하기</h2><p class="dim">어디를 조사할까요?</p>
