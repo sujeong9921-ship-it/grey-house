@@ -91,6 +91,7 @@ dialog#letterdlg::backdrop{background:#000b}
 .mtab{border:1px solid var(--brass);border-bottom:0;border-radius:3px 3px 0 0;margin-bottom:-1px;background:var(--panel)}
 .mtab.sel,.mtab.sel:hover{background:var(--brass);color:#1c1d21}
 .mtab.sel .dim{color:#1c1d21}
+.mtag{display:inline-block;margin-left:4px;padding:0 7px;font-size:.78rem;line-height:1.5;border:1px solid var(--brass);border-radius:10px;color:var(--brass)}
 .mailact{display:flex;gap:10px;align-items:center;flex-shrink:0}
 .mailrow.taken{opacity:.65;border-left-color:var(--dim)}
 .mailmsg{margin-top:4px;color:var(--ink);white-space:pre-wrap;word-break:break-word;font-size:.95rem}
@@ -220,7 +221,10 @@ function mailView(){
   if(m.kept)right=`<span class="dim">보관 중</span><button type="button" data-read="${m.id}">다시 읽기</button><button type="button" data-keep="${m.id}" data-v="0">보관 해제</button>`;
   else if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+24*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span><button type="button" data-read="${m.id}">다시 읽기</button>${m.message?`<button type="button" data-keep="${m.id}" data-v="1">보관하기</button>`:""}`}
   else right=`<button type="button" data-mid="${m.id}">${hasGoods?"받기":"확인"}</button>`;
-  return `<div class="mailrow${m.taken&&!m.kept?" taken":""}"><div><div>${esc(m.from)}의 ${hasGoods?"우편":"편지"}${hasGoods?" — "+esc(what):""}</div>${m.message?`<div class="mailmsg">${esc(m.message)}</div>`:""}</div><div class="mailact">${right}</div></div>`;
+  const chars=m.message?Array.from(m.message):[];
+  const pre=chars.length?chars.slice(0,5).join("")+(chars.length>5?"…":""):"";
+  const tags=[m.message?"편지":"",m.item?"물품":"",m.gold>0?"금화":""].filter(Boolean).map(t=>`<span class="mtag">${t}</span>`).join("");
+  return `<div class="mailrow${m.taken&&!m.kept?" taken":""}"><div><div><b>${esc(m.from)}</b> ${tags}</div>${pre?`<div class="mailmsg dim">${esc(pre)}</div>`:""}</div><div class="mailact">${right}</div></div>`;
  };
  const inbox=L.filter(m=>!m.kept),kept=L.filter(m=>m.kept),on=mailTab==="kept"?kept:inbox;
  const unread=inbox.filter(m=>!m.taken).length;
