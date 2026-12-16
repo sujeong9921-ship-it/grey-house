@@ -24,6 +24,10 @@ td.gold input{width:8em}
 .items{display:flex;flex-wrap:wrap;gap:4px 12px}
 .items label{white-space:nowrap;cursor:pointer}
 td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8a79f)}
+.tabs{display:flex;margin:10px 0;border-bottom:1px solid var(--brass)}
+.tab{border:1px solid var(--brass);border-bottom:0;border-radius:3px 3px 0 0;margin-bottom:-1px;background:var(--panel);padding:8px 18px}
+.tab.sel,.tab.sel:hover{background:var(--brass);color:#1c1d21}
+[role=tabpanel][hidden]{display:none}
 .sendbox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}.sendbox label{display:flex;gap:6px;align-items:center}
 tr.dirty{background:#2b2a1d}
 .badge{display:block;color:var(--brass);font-size:.8em}
@@ -63,12 +67,25 @@ function login(note=""){
 
 async function logout(){clearInterval(timer);await sb.auth.signOut();login()}
 
+let curTab="chars";
+function showTab(t){
+ curTab=t;
+ for(const k of["chars","mail"]){
+  const on=k===t,b=$("tab-"+k),pn=$("panel-"+k);
+  if(!b||!pn)continue;
+  b.classList.toggle("sel",on);b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;pn.hidden=!on;
+ }
+}
 function sheet(){
  rows=new Map();
  app.innerHTML=`<div class="top"><h1>관리자 시트</h1><div><span class="dim" id="stamp">불러오는 중…</span> <button id="ref">지금 새로고침</button> <button id="out">로그아웃</button></div></div>
  <p class="err" id="err" aria-live="polite"></p>
+ <div class="tabs" role="tablist" aria-label="관리 구분"><button type="button" role="tab" class="tab" id="tab-chars" aria-controls="panel-chars" data-tab="chars">캐릭터</button><button type="button" role="tab" class="tab" id="tab-mail" aria-controls="panel-mail" data-tab="mail">우편 보내기</button></div>
+ <div role="tabpanel" id="panel-chars" aria-labelledby="tab-chars">
  <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">금일 식사</th><th scope="col">소지품</th><th scope="col">초상화</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
+ </div>
+ <div role="tabpanel" id="panel-mail" aria-labelledby="tab-mail" hidden>
  <h2>우편 보내기</h2>
  <p class="dim">보낸 아이템·소지금은 해당 캐릭터의 우편함에 도착하고, 받기를 눌러야 지급됩니다. 받은 우편은 받은 뒤 24시간이 지나면 사라지며, 플레이어가 ‘보관하기’를 누른 편지는 남습니다.</p>
  <div class="sendbox"><label>보내는 사람 <select id="sfrom">${["집사 찰스","메이드 제인","요리사 마사","정원사 존"].map(n=>`<option>${n}</option>`).join("")}</select></label>
@@ -76,7 +93,10 @@ function sheet(){
  <label>아이템 <select id="sitem"><option value="">없음</option>${Object.keys(ITEMS).map(k=>`<option value="${k}">${ITEMS[k]}</option>`).join("")}</select></label>
  <label>소지금 <input id="sgold" type="number" min="0" max="1000000" step="1" value="0" style="width:8em"></label>
  <label>메시지(선택) <input id="smsg" type="text" maxlength="100" placeholder="짧은 메시지 (100자 이내)" style="width:22em;max-width:100%"></label>
- <button type="button" id="ssend">보내기</button> <span id="sres" class="dim" aria-live="polite"></span></div>`;
+ <button type="button" id="ssend">보내기</button> <span id="sres" class="dim" aria-live="polite"></span></div>
+ </div>`;
+ document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+ showTab(curTab);
  $("ssend").onclick=sendMail;
  $("out").onclick=logout;$("ref").onclick=()=>refresh(true);
  refresh(true);
