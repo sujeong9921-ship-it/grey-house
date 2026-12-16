@@ -70,6 +70,11 @@ dialog#pdlg{width:min(92vw,440px)}
 #pcanvas{display:block;width:180px;height:240px;margin:8px auto;border:4px double var(--brass);background:#1c1d21;image-rendering:auto}
 #pdlg label{display:grid;grid-template-columns:4.5em 1fr;align-items:center;gap:8px;margin:4px 0}
 #pdlg input[type=range]{width:100%}
+.mailbox{position:relative;display:block;width:100%;padding:10px 12px;text-align:center}
+.mailbox.on{background:var(--wax)}
+.mailbox .dot{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#d93a2f;border:2px solid #1c1d21;box-shadow:0 0 0 1px #0006}
+.mailbox:hover .dot,.mailbox:focus-visible .dot{border-color:var(--wax)}
+.mailrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;margin:8px 0;background:var(--panel);border-left:4px solid var(--brass)}
 .linkbtn{display:block;margin:4px auto 0;padding:2px 8px;font-size:.8rem;border:0;background:none;color:var(--dim);text-decoration:underline;cursor:pointer}
 .side .linkbtn:hover,.side .linkbtn:focus-visible{background:none;color:var(--brass)}
 .sum{font-size:1.8rem;margin-left:14px;color:var(--brass)}
@@ -160,9 +165,12 @@ setInterval(async()=>{
  const r=await sb.rpc("game",{action:"state"});
  if(r.error||!r.data||!r.data.player||busy||animating())return;
  const o=state.player,n=r.data.player;
- if(o.gold===n.gold&&JSON.stringify(o.inv)===JSON.stringify(n.inv))return;
+ const mailChanged=(state.mail|0)!==(r.data.mail|0);
+ if(o.gold===n.gold&&JSON.stringify(o.inv)===JSON.stringify(n.inv)&&!mailChanged)return;
  const invChanged=JSON.stringify(o.inv)!==JSON.stringify(n.inv);
  state=r.data;
+ if(mailChanged){const mb=$("mailbox");if(mb){const had=mb.querySelector(".dot");if(state.mail&&!had)mb.insertAdjacentHTML("beforeend",'<i class="dot" aria-hidden="true"></i>');if(!state.mail&&had)had.remove()}}
+ if(mailChanged&&tab==="mail")return openMail();
  if(invChanged&&(tab==="inv"||tab==="room"||tab==="search"))return play();
  const g=document.querySelector("aside b");if(g)g.textContent=(n.gold||0)+"골드";
 },4000);
@@ -174,6 +182,25 @@ async function call(action,a=null,b=null,s=null){
   if(error){alert(error.message);return null}
   state=data;return data;
  }finally{busy=false}
+}
+let mailList=null;
+async function openMail(){
+ if(demo){msg="둘러보기에서는 서버 기능이 동작하지 않습니다.";return play()}
+ animId++;hzId++;cupId++;tab="mail";msg="";
+ const rs=await sb.rpc("game",{action:"state"});if(!rs.error&&rs.data&&rs.data.player)state=rs.data;
+ const r=await sb.rpc("mail_list");mailList=r.error||!Array.isArray(r.data)?[]:r.data;
+ play();
+}
+function mailView(){
+ const L=mailList||[];
+ return `<h2>우편함</h2>${L.length?L.map(m=>`<div class="mailrow"><span>${esc(m.from)}의 우편 — ${[m.item&&ITEMS[m.item]?ITEMS[m.item].n:"",m.gold>0?m.gold+"골드":""].filter(Boolean).join(", ")}</span><button type="button" data-mid="${m.id}">받기</button></div>`).join(""):'<p class="dim">도착한 우편이 없습니다.</p>'}
+ <div class="row"><button type="button" id="mailref">새로고침</button></div>`;
+}
+async function takeMail(id){
+ const r=await call("receive",String(id));if(!r)return;
+ const parts=[];if(r.got)parts.push(`‘${ITEMS[r.got].n}’`);if(r.gotgold>0)parts.push(r.gotgold+"골드");
+ const rl=await sb.rpc("mail_list");mailList=rl.error||!Array.isArray(rl.data)?[]:rl.data;
+ msg=(parts.length?"우편을 받았다: "+parts.join(", "):"이미 비어 있는 우편이다.")+lossText(r);play();
 }
 function login(note=""){
  app.innerHTML=`<div class="login-wrap"><div class="login-title"><h1>그레이 백작가의 ■■</h1><p>“나의 후계를 찾고자 당신을 초대합니다.”</p></div><div class="frame-h">
@@ -529,8 +556,7 @@ function shelfView(p){
 function invView(p){
  const gifts=p.inv.filter(i=>!ITEMS[i].core).map(i=>`<option value="${i}">${ITEMS[i].n}</option>`).join("");
  return `<h2>소지품</h2>${shelfView(p)}
- <h3>양도</h3>${gifts&&state.others.length?`<div class="row"><select id="item">${gifts}</select><select id="to">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select><button id="send">보내기</button></div>`:`<p class="dim">보낼 물건과 다른 캐릭터가 있어야 합니다.</p>`}
- <div class="row"><button id="ref">우편 확인</button>${state.mail?`<button id="mail">우편 받기 (${state.mail})</button>`:""}</div>`;
+ <h3>양도</h3>${gifts&&state.others.length?`<div class="row"><select id="item">${gifts}</select><select id="to">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select><button id="send">보내기</button></div>`:`<p class="dim">보낼 물건과 다른 캐릭터가 있어야 합니다.</p>`}`;
 }
 
 const PW=240,PH=320;
@@ -630,10 +656,11 @@ function play(){
   inv:()=>invView(p),
   game:()=>gameView(),
   shop:()=>soon("상점","조사에 도움이 되는 물건을 삽니다."),
-  search:()=>searchView(p)
+  search:()=>searchView(p),
+  mail:()=>mailView()
  }[tab]();
  app.innerHTML=`<div class="top"><b>그레이 백작가의 ■■</b><button id="out">로그아웃</button></div>
- <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${(portraitImg||PORTRAIT_URL)?`<img src="${esc(portraitImg||PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#5a5d64"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#5a5d64"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p><button type="button" class="linkbtn" id="pedit">초상화 편집</button></div><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>체력</span><span>${p.hp??10} / 10</span></div><meter min="0" max="10" value="${p.hp??10}"></meter><div><span>이성</span><span>${p.san} / 10</span></div><meter min="0" max="10" value="${p.san}"></meter>
+ <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${(portraitImg||PORTRAIT_URL)?`<img src="${esc(portraitImg||PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#5a5d64"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#5a5d64"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p><button type="button" class="linkbtn" id="pedit">초상화 편집</button></div><button type="button" id="mailbox" class="mailbox${tab==='mail'?' on':''}" aria-label="우편함${state.mail?', 새 우편 '+state.mail+'통':''}"><span>✉ 우편함</span>${state.mail?`<i class="dot" aria-hidden="true"></i>`:""}</button><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>체력</span><span>${p.hp??10} / 10</span></div><meter min="0" max="10" value="${p.hp??10}"></meter><div><span>이성</span><span>${p.san} / 10</span></div><meter min="0" max="10" value="${p.san}"></meter>
  ${Object.keys(STATS).map(k=>`<div><span>${STATS[k]}</span><b>${p.stats[k]}</b></div><meter min="0" max="80" value="${p.stats[k]}"></meter>`).join("")}</aside></div>
  <section>${view}${msg?`<div class="box" aria-live="polite">${esc(msg)}</div>`:""}</section>
  <nav aria-label="메뉴">${Object.keys(MENU).map(k=>`<button data-t="${k}" ${k===tab?'aria-current="page"':""}>${MENU[k]}</button>`).join("")}</nav></div>`;
@@ -660,9 +687,10 @@ function play(){
  all("[data-s]",d=>investigate(ROOMS[room].spots[d.s]));
  $("out").onclick=logout;
  if($("claim"))$("claim").onclick=claim;
- if($("ref"))$("ref").onclick=async()=>{if(await call("state")){msg=state.mail?"우편이 도착해 있다.":"새 우편은 없다.";play()}};
  if($("send"))$("send").onclick=async()=>{const i=$("item").value,to=$("to").value;if(await call("send",i,to)){msg=`${to}에게 ‘${ITEMS[i].n}’을(를) 보냈다.`;play()}};
- if($("mail"))$("mail").onclick=async()=>{const r=await call("receive");if(r){msg=(r.got?`‘${ITEMS[r.got].n}’을(를) 받았다.`:"우편함이 비어 있다.")+lossText(r);play()}};
+ if($("mailbox"))$("mailbox").onclick=()=>openMail();
+ all("[data-mid]",d=>takeMail(d.mid));
+ if($("mailref"))$("mailref").onclick=()=>openMail();
 }
 sb.auth.getSession().then(({data})=>data.session?start():login());
 </script>

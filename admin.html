@@ -24,6 +24,7 @@ td.gold input{width:8em}
 .items{display:flex;flex-wrap:wrap;gap:4px 12px}
 .items label{white-space:nowrap;cursor:pointer}
 td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8a79f)}
+.sendbox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}.sendbox label{display:flex;gap:6px;align-items:center}
 tr.dirty{background:#2b2a1d}
 .badge{display:block;color:var(--brass);font-size:.8em}
 th,td:last-child button{white-space:nowrap}
@@ -67,7 +68,14 @@ function sheet(){
  app.innerHTML=`<div class="top"><h1>관리자 시트</h1><div><span class="dim" id="stamp">불러오는 중…</span> <button id="ref">지금 새로고침</button> <button id="out">로그아웃</button></div></div>
  <p class="err" id="err" aria-live="polite"></p>
  <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">금일 식사</th><th scope="col">소지품</th><th scope="col">초상화</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
- <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>`;
+ <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
+ <h2>우편 보내기</h2>
+ <p class="dim">보낸 아이템·소지금은 해당 캐릭터의 우편함에 도착하고, 받기를 눌러야 지급됩니다.</p>
+ <div class="sendbox"><label>받는 캐릭터 <select id="sto"></select></label>
+ <label>아이템 <select id="sitem"><option value="">없음</option>${Object.keys(ITEMS).map(k=>`<option value="${k}">${ITEMS[k]}</option>`).join("")}</select></label>
+ <label>소지금 <input id="sgold" type="number" min="0" max="1000000" step="1" value="0" style="width:8em"></label>
+ <button type="button" id="ssend">보내기</button> <span id="sres" class="dim" aria-live="polite"></span></div>`;
+ $("ssend").onclick=sendMail;
  $("out").onclick=logout;$("ref").onclick=()=>refresh(true);
  refresh(true);
  timer=setInterval(()=>refresh(false),3000);
@@ -93,6 +101,29 @@ async function showPortrait(id,name){
   d.close();refresh(true);
  };
  if(!d.open)d.showModal();
+}
+function syncRecipients(data){
+ const sel=$("sto");if(!sel)return;
+ const key=data.map(p=>p.id).join(",");
+ if(sel.dataset.k===key)return;
+ const cur=sel.value;sel.dataset.k=key;sel.innerHTML="";
+ for(const p of data){const o=document.createElement("option");o.value=p.id;o.textContent=p.name;sel.appendChild(o)}
+ if(cur&&data.some(p=>p.id===cur))sel.value=cur;
+}
+async function sendMail(){
+ const to=$("sto").value,item=$("sitem").value,gold=Math.floor(Number($("sgold").value||0)),res=$("sres"),btn=$("ssend");
+ res.className="dim";
+ if(!to)return res.textContent="받는 캐릭터를 고르세요.";
+ if(!Number.isFinite(gold)||gold<0||gold>1000000){res.className="err";return res.textContent="소지금은 0~1,000,000 사이 숫자여야 합니다."}
+ if(!item&&gold===0){res.className="err";return res.textContent="보낼 아이템이나 소지금을 입력하세요."}
+ btn.disabled=true;
+ try{
+  const {error}=await sb.rpc("admin_send",{p_to:to,p_item:item||null,p_gold:gold});
+  if(error){res.className="err";return res.textContent="발송 실패: "+error.message}
+  const name=$("sto").selectedOptions[0].textContent;
+  res.textContent=`${name}에게 보냈습니다: ${[item?ITEMS[item]:"",gold>0?gold+"골드":""].filter(Boolean).join(", ")}`;
+  $("sgold").value=0;$("sitem").value="";
+ }finally{btn.disabled=false}
 }
 function setErr(t){const e=$("err");if(e)e.textContent=t||""}
 
@@ -120,6 +151,7 @@ async function refresh(manual){
    r.ip.textContent=p.last_ip||"기록 없음";
    r.when.textContent=p.last_seen?new Date(p.last_seen).toLocaleString("ko-KR"):"";
   }
+  syncRecipients(data);
   for(const [id,r] of rows)if(!seen.has(id)){r.tr.remove();rows.delete(id)}
   const t=new Date();$("stamp").textContent="마지막 갱신 "+t.toLocaleTimeString("ko-KR");
  }finally{polling=false}
