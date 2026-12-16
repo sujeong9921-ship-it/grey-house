@@ -232,7 +232,7 @@ function renderItems(){
   };
   tr.querySelector(".idel").onclick=async()=>{
    if(it.builtin)return;
-   if(!confirm(`‘${it.name}’ 아이템을 삭제할까요?\n모든 캐릭터의 소지품과 아직 받지 않은 우편에서도 사라집니다.`))return;
+   if(!await askDialog(`‘${it.name}’ 아이템을 삭제할까요?\n모든 캐릭터의 소지품과 아직 받지 않은 우편에서도 사라집니다.`,{yes:"삭제"}))return;
    const {error}=await sb.rpc("admin_item_delete",{p_id:it.id});
    if(error)return setErr("삭제 실패: "+error.message);
    setErr("");await loadItems();itemsChanged();
@@ -312,7 +312,7 @@ function renderLog(){
 
 async function resetAll(mode){
  const label=mode==="delete"?"캐릭터 전체 삭제":"진행 상황 초기화";
- const t=prompt(label+"를 진행합니다. 되돌릴 수 없습니다.\n계속하려면 ‘초기화’라고 입력하세요.");
+ const t=await askDialog(label+"를 진행합니다. 되돌릴 수 없습니다.\n계속하려면 ‘초기화’라고 입력하세요.",{input:"초기화",yes:"진행"});
  if(t===null)return;
  const res=$("rres");res.className="dim";
  if(t.trim()!=="초기화"){res.className="err";res.textContent="확인 문구가 달라 취소했습니다.";return}
@@ -324,6 +324,27 @@ async function resetAll(mode){
   for(const [,r] of rows)r.tr.remove();rows=new Map();for(const [,r] of mrows)r.tr.remove();mrows=new Map();
   refresh(true);
  }finally{$("rprog").disabled=$("rdel").disabled=false}
+}
+
+function askDialog(text,o={}){
+ return new Promise(res=>{
+  let d=document.getElementById("askdlg");
+  if(!d){
+   document.body.insertAdjacentHTML("beforeend",`<dialog id="askdlg" aria-labelledby="asktext"><p id="asktext" style="margin:0 0 12px;white-space:pre-line;line-height:1.7"></p><input id="askinp" type="text" autocomplete="off" style="width:100%;margin-bottom:12px" hidden><div style="display:flex;gap:10px;justify-content:center"><button type="button" id="askyes"></button><button type="button" id="askno"></button></div></dialog>`);
+   d=document.getElementById("askdlg");
+   d.style.cssText="background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:18px 22px;width:min(92vw,440px);text-align:center";
+  }
+  const inp=document.getElementById("askinp");let done=false;
+  const fin=v=>{if(done)return;done=true;if(d.open)d.close();res(v)};
+  document.getElementById("asktext").textContent=text;
+  inp.hidden=!o.input;inp.value="";inp.placeholder=o.input||"";
+  document.getElementById("askyes").textContent=o.yes||"확인";document.getElementById("askno").textContent=o.no||"취소";
+  document.getElementById("askyes").onclick=()=>fin(o.input?inp.value:true);
+  document.getElementById("askno").onclick=()=>fin(o.input?null:false);
+  inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();fin(inp.value)}};
+  d.oncancel=()=>fin(o.input?null:false);d.onclick=e=>{if(e.target===d)fin(o.input?null:false)};d.onclose=()=>fin(o.input?null:false);
+  d.showModal();(o.input?inp:document.getElementById("askno")).focus();
+ });
 }
 async function showPortrait(id,name){
  let d=document.getElementById("pdlg");
@@ -339,7 +360,7 @@ async function showPortrait(id,name){
  if(error||!data){document.getElementById("pm").textContent=error?error.message:"초상화가 없습니다.";}
  else document.getElementById("pi").src=data;
  document.getElementById("pdel").onclick=async()=>{
-  if(!confirm(name+"의 초상화를 삭제할까요?"))return;
+  if(!await askDialog(name+"의 초상화를 삭제할까요?",{yes:"삭제"}))return;
   const r=await sb.rpc("admin_portrait_clear",{p_id:id});
   if(r.error)return document.getElementById("pm").textContent=r.error.message;
   d.close();refresh(true);

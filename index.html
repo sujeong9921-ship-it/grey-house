@@ -62,10 +62,13 @@ textarea{resize:vertical;width:min(100%,32em);min-height:4.5em;padding:6px 10px}
 .cups.pick .cupw:hover .ball,.cups.pick .cupw:focus-visible .ball{transform:translateY(-.7rem)}
 .cupw:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.cupc,.cups .ball{transition:none}}
-dialog#howto,dialog#pdlg,dialog#usedlg,dialog#mealdlg,dialog#noticedlg{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
-dialog#howto::backdrop,dialog#pdlg::backdrop,dialog#usedlg::backdrop,dialog#mealdlg::backdrop,dialog#noticedlg::backdrop{background:#000a}
+dialog#howto,dialog#pdlg,dialog#usedlg,dialog#mealdlg,dialog#noticedlg,dialog#confirmdlg{width:min(92vw,780px);max-height:88vh;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px}
+dialog#howto::backdrop,dialog#pdlg::backdrop,dialog#usedlg::backdrop,dialog#mealdlg::backdrop,dialog#noticedlg::backdrop,dialog#confirmdlg::backdrop{background:#000a}
 dialog#howto h2,dialog#pdlg h2,dialog#usedlg h2,dialog#mealdlg h2{margin:0 0 12px;font-size:1.1rem}
-dialog#noticedlg{width:min(92vw,420px)}
+dialog#noticedlg,dialog#confirmdlg{width:min(92vw,420px)}
+dialog#confirmdlg{text-align:center}
+dialog#confirmdlg h2{margin:0 0 14px;font-size:.95rem;line-height:1.7;white-space:pre-line}
+dialog#confirmdlg .row{justify-content:center;gap:10px}
 dialog#noticedlg h2{margin:0 0 14px;font-size:.95rem;line-height:1.7;white-space:pre-line}
 dialog#usedlg,dialog#mealdlg{width:min(92vw,380px);text-align:center}
 dialog#noticedlg{text-align:center}
@@ -214,7 +217,7 @@ async function call(action,a=null,b=null,s=null){
  if(busy)return null;busy=true;
  try{
   const {data,error}=await sb.rpc("game",{action,a,b,s});
-  if(error){alert(error.message);return null}
+  if(error){noticeDialog(error.message);return null}
   state=data;return data;
  }finally{busy=false}
 }
@@ -249,7 +252,7 @@ function mailView(){
 }
 async function burnMail(id){
  if(busy)return;
- if(!confirm("이 우편을 불태울까요?\n불태운 우편은 다시 볼 수 없습니다."))return;
+ if(!await confirmDialog("이 우편을 불태울까요?\n불태운 우편은 다시 볼 수 없습니다.","불태우기","취소"))return;
  busy=true;let r;
  try{r=await sb.rpc("mail_burn",{p_id:Number(id)})}finally{busy=false}
  msg=r.error?r.error.message:"우편을 불태웠다.";
@@ -367,6 +370,23 @@ function limitNotice(m){
  if(/구슬 찾기는/.test(m)){if(state)state.limits=Object.assign(lim(),{cup_left:0});msg="";play();noticeDialog("구슬 찾기는 하루에 1번만 이용할 수 있습니다.\n내일 다시 방문해주세요.");return true}
  if(/카지노를 더 이용할 수 없습니다/.test(m)){if(state)state.limits=Object.assign(lim(),{casino_left:0});msg="";play();noticeDialog("오늘은 카지노를 더 이용할 수 없습니다.\n내일 다시 방문해주세요.");return true}
  return false;
+}
+function confirmDialog(text,yes="확인",no="취소"){
+ return new Promise(res=>{
+  let d=document.getElementById("confirmdlg");
+  if(!d){
+   document.body.insertAdjacentHTML("beforeend",`<dialog id="confirmdlg" aria-labelledby="confirmtext"><h2 id="confirmtext"></h2><div class="row"><button type="button" id="confirmyes"></button><button type="button" id="confirmno"></button></div></dialog>`);
+   d=document.getElementById("confirmdlg");
+  }
+  let done=false;
+  const fin=v=>{if(done)return;done=true;if(d.open)d.close();res(v)};
+  document.getElementById("confirmtext").textContent=text;
+  document.getElementById("confirmyes").textContent=yes;document.getElementById("confirmno").textContent=no;
+  document.getElementById("confirmyes").onclick=()=>fin(true);
+  document.getElementById("confirmno").onclick=()=>fin(false);
+  d.oncancel=()=>fin(false);d.onclick=e=>{if(e.target===d)fin(false)};d.onclose=()=>fin(false);
+  d.showModal();document.getElementById("confirmno").focus();
+ });
 }
 function noticeDialog(text){
  let d=document.getElementById("noticedlg");
