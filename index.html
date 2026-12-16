@@ -112,7 +112,7 @@ const ITEMS={
  portrait:{n:"덧칠된 초상화 조각",d:"대대의 백작 얼굴 아래에는 모두 같은 눈이 있다.",core:1},
  lamp:{n:"황동 등불",d:"관찰 판정 +10."},
  key:{n:"은열쇠",d:"민첩 판정 +20."},
- salts:{n:"각성제 병",d:"사용하면 이성 +15.",use:1},
+ salts:{n:"각성제 병",d:"사용하면 이성 +3.",use:1},
  ring:{n:"검은 인장 반지",d:"차갑다. 어딘가 불길하다."}
 };
 const ROOMS={
@@ -146,9 +146,7 @@ const ROOMS={
   ["glass","부서진 유리",25,72,"유리 조각을 피해 안쪽을 살폈다. 누군가 최근까지 이곳에서 밤을 보낸 흔적이 있다.","유리에 손이 베일 뻔했다. 더는 다가가지 않는다."]]}
 };
 const AREAS={in:{n:"저택 내부",rooms:["hall","parlor","study","dining","gallery"]},out:{n:"저택 외부",rooms:["garden","gate","backyard","greenhouse"]}};
-const ENDS={a:"진엔딩 「그레이 백작가의 그릇」: 백작은 몸을 갈아타는 존재였다. 당신은 초대장을 불태워 계승을 끊었다.",
- b:"배드엔딩 「그레이 백작가의 후계」: 거울 속의 눈은 더 이상 당신의 것이 아니다.",
- c:"오답: 엉뚱한 사람을 지목한 밤, 저택의 문은 영영 잠겼다.",
+const ENDS={
  mad:"광기: 당신은 회랑에 걸린 또 하나의 초상화가 되었다."};
 let portraitImg="";
 const PORTRAIT_URL=""; // 두상 이미지 주소를 넣으면 액자 안에 표시됩니다.
@@ -507,14 +505,12 @@ function roomView(p){
  <div class="row"><button data-t="search">저택 조사하기</button><button data-t="inv">소지품 보기</button>${noReward?'<button data-t="reward">식사에 참석하기</button>':""}</div>`;
 }
 function searchView(p){
- const core=["will","ledger","portrait"].every(i=>p.inv.includes(i));
- const judge=core?`<h3>백작의 정체는?</h3><div class="row"><button data-j="a">몸을 옮겨 다니는 존재</button><button data-j="b">후계를 원하는 병든 노인</button><button data-j="c">백작 행세를 하는 집사</button></div>`:"";
  if(!area)return `<h2>조사하기</h2><p class="dim">어디를 조사할까요?</p>
- <div class="row">${Object.keys(AREAS).map(k=>`<button data-a="${k}">${AREAS[k].n}</button>`).join("")}</div>${judge}`;
+ <div class="row">${Object.keys(AREAS).map(k=>`<button data-a="${k}">${AREAS[k].n}</button>`).join("")}</div>`;
  const R=ROOMS[room];
  return `<div class="row"><button id="areaback">← ${AREAS[area].n}</button>${AREAS[area].rooms.map(k=>`<button data-r="${k}" ${k===room?"disabled":""}>${ROOMS[k].n}</button>`).join("")}</div>
  <div class="scene">${R.spots.map((s,i)=>`<button data-s="${i}" style="left:${s[2]}%;top:${s[3]}%">${p.done.includes(s[0])?"✓ ":""}${s[1]}</button>`).join("")}</div>
- <p class="dim">${R.t}</p>${judge}`;
+ <p class="dim">${R.t}</p>`;
 }
 const SHELF_BASE=`<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAADwCAYAAABxLb1rAAAG+ElEQVR42u3dz2uTdxzA8U9ldBtNLbXb2kJoeyg7VGj/gt12KvQf8CJ408PwMHYY7DTYQXaQHYaeBcWz/8A8CF4NKB48tCFgpdTS+hRmUbuDJCRNMhPz45sfr9dlNn3ywTxhb79PkvY7sbmRP40OzOYmAyCFg+yko/ufcwqBcfVFpwOKe5mzCCQx/fWkFSCAAAIIIIAAAggggAACCCAQPgcY//uTHZ1+0hqgX9rtlxUgYAX4ubZ+/MZZBJL459FReA0QoJ8rwELp8ON/7x86i0BS6/kZK0CAvr4GWNp/U3fbwoWcMwt01e7r+t88lZ+bThvARt69/+DZAkZ/BSiAgAAKICCAAgiMeQCv/fpz2/f7+48/PSMw4gapDRNnd4Vr9Wfpyp8DbPQu8E+//RJzX34b+2/3IiLi1YuXERExv7oYr168jFzufERETC1MVb7XSPm4iIil5ZV49rTwyeOy7Mg888wbknnzq4txvHtc+bq6CfOri5V+zK8uxl+/34hm7wKXPwfY7s8C92QFGBGx/3av4QOpfqDVDxwYP+W4lVtQ/vrswmmoLoHL1i6u18Sw+oG0Gr+l5ZW6ec3+ZTLPPPOGb97x7nFMLUx9XBjFVF0rYtheA4yIhpfA1Q+s1RVgcWf7k0vydphnnnmDNa8cv2at6GUQe7oCPHvZ2+g1wHLxgfFSjlr1QqjciF6Hr2+vAZYfUPUDq176ZtlRw9cIz+rGv0bmmWde+nln/3+vfrOkUTOG8jXARiu/Vo4FYuTf+IgW3hhp9nXYEwRgwAP4qZUfQKsrwaEKYL9fzARiZN4c6Vc7zqW6zgdI3ZJzo7ScBUZn9Rc2RgcYsgA2+wkPl8XA51zu9qodVoCAFSCAAAIIIIAAAggggAACCCCAAEan+4aYZ5555nV7nhUgQCTaEyTsjmWeeeb1ed7AB9DuWOaZZ16v5rkEBhj0ANptyzzzzOvVPCtAAAEEEEAAAQQEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAHGKIB2szLPPPMi0W5vVoAAkWBTpPIOT3azMs8881Ls9pY0gMWdbbtZmWeeecl2e3MJDJAqgHazMs888yLRbm9WgAACCCCAAAIIIICAAAIIIIAAAggggAACCCCAAAIMt4nNjfxp9Q2zucmaAw6yk4Z3LJQOIyLi7s0tZxFI4tL1BxERsZ6faatf0a3fB3j71mPPAuASGEAAAQQQQAABBBAgRmVXuIfP95xFYDwDWNp/U3fbwoWcMwt01e7rrO62/Nz04O0L/O79B88WMPorQAEEBFAAAQEUQEAAAcYvgJevXI0sO2r6/VzufOXPjnOc4xzXynH3790JH4QGEEAAAQQQQAABBBBAAAEEEEAAAQQE0CkABBBAALtj7eK6eeaZZ15P5lkBAsQA/jaYpeWVmuo/e1roeJZ55pln3lAEsLizHUvLK115oMWd7cqJNM8888Z7nktggEEPYLdrb5555plnBQgggAACCCCAAAIIIIAAAggggAACCAigUwAIIIAAAggggAACCCCAAAIIYNjNyjzzzIsh3T3OChAIu8L1md2xzDPPvEi8e1yyANodyzzzzIvEu8e5BAbCmyCJ2B3LPPPMi0S7x1kBAlaAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAINgYnMjf1p9w2xusuaAg+yk4R0LpcOIiLh7c8tZBJK4dP1BRESs52fa6ld06zdC37712LMAuAQGEEAAAQQQQAABBIhR2Rj94fM9ZxEYzwCW9t/U3bZwIefMAl21+zqruy0/N502gI28e//BswWM/gpQAAEBFEBAAAUQEECA8Qvg5StXI8uOmn4/lztf+bPjHOc4x7Vy3P17d8IHoQEEEEAAAQQQQAABBBBAAAEEEEAAAQFM/RdYu7hunnnmmdeTeVaAANHHnwVuxdLySl31nz0tmGeeeeZ1PG/gA1jc2a488G48UPPMM888l8AAwxLAbtfePPPMM88KEEAAAQQQQAABBBAQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEECAMQyg3azMM8+8SLTbmxUgQCTYFKm8w5PdrMwzz7wUu70lDWBxZ9tuVuaZZ16y3d5cAgOkCqDdrMwzz7xItNubFSCAAAIIIIAAAgggIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAINrYnMjf1p9w2xusuaAg+yk4R0LpcOIiLh7c8tZBJK4dP1BRESs52fa6ld0a0+Q27ceexYAl8AAAggggAACCCCAAIOi43eBHz7fcxaBoTRx49pazecAnzz5t+aAjY2vnCVgKLTbL5fAwPiuAH/4/rtTpwEIb4IACCCAAAIIIIAAAggggAACCCCAAAIMvv8Au7rYvYZ3kOUAAAAASUVORK5CYII=" alt="" width="320" height="240">`;
 const SHELF_SPR={"will": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC4AAAAYCAYAAACFms+HAAABHElEQVR42mNgGAWjYHgDRgYGBob3D7f9xyYpKO/FOJCOw+cuFgYGBoZbV84OaOiFR8b+Z2BgYFi5fDFKQOFzFws5PqYGyKhYzsDAwMAwoyMSzka3j2yHv3z2hOahjWzHy2dPGOonHWZgYGBgaMyzxauPZTBkNEKOHFQOJ8exZDl82oxFDAwMDAxZGXE05TfmxRFfHJ7c2ow1E/ILiQ9oEvr47iVWcXPvWkamoVoBkZ3GYVFLLoAlEbo7HJfFm0Kb8OrzW11HlRAfeUmFENATEUHhX3rzhn4Ov3D2AtU9RIqZioqS5Dk8Imcaya3DLhmZ/9QyE1cxDXf4sWNnBmU6xucuqre3CYV42ZMnjCO6VKEJ6JKR+U8o5EdsiAMAo3pr2gNBnBAAAAAASUVORK5CYII=", "ledger": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAqCAYAAACgLjskAAAA4UlEQVR42mNgoDNgZGBgYOjK0vqPLnHx+n+qW7Z0/3VGJnr7kAWXxPtP36liQd+UKoQPLdNwW0gtcOHsBeJ8SC1gYGyAaeGklY/hAnoKwnB2RYEVRZZ1TDhGfBwOSJBicyGlQTp4ssWwSaWjQcrAwMDA8OH7D5IsEeDkwJ/xiQEBDkJEqdtw4B31gpSQYdgcNXRTaUelE0NHpdNoxh/CGb+ifd8QqvGpnfmpEqSEMj1VgxS5bBytnkYz/miQ0jdIqdG3GBxlaV64LIbCAye/UaVvMfJSKc0tLMppG9hsQXcAAOJZUqg6Op/kAAAAAElFTkSuQmCC", "portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAsCAYAAAANUxr1AAAA7klEQVR42mNgGAWjgDLA2JWl9X8wOYhpsIUQCzZBC0sDujvkxPELQyiEYK6lB0CPDSZkiYGIKqJCiIGBgWHSumdUs8Ta0RdDzFjw7NDIZaMOgoGz741JS0OEgL+TGV75jftOUTdRUxMc3b8ZbwIfelUHIbDMSIqB4cMTBgYGBoaVAjIocuFQ8XAjKYaoc89whlZekNQwDqGoc89wJmpYiJGbqEfLIZple3KjZPiGkJ6qHEUWXbr9aDRRjzpo1EGjDhp10KiDBrQuI7YuGjkhhKsRPmgbaAxUHqjC6SB6DslgG4cavGmInqNmQyqXAQCl7DeFQKmbrAAAAABJRU5ErkJggg==", "lamp": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAoCAYAAACfKfiZAAAA+UlEQVR42mNgGAUjHTASq/DQ4qj/pBhsF7uMKLOZBjoEmIZMFMDA/J3H4FERp36EgYGBgWHRTRu4fKK7FSNdQsBSXwMrm25RIHEiCCt7yKUBFko0f76wjfYOQE50pCZSYhLl0ImCYHtTOPvZh88MDCdw5woGBgaG4xdvMIyWhDTNBS8s1g18NiS3FkWuKYd2QURquwBbaIzmgqGTBtYePD1CQyDR3YpxRbP+fwYGBgYpBW2iDH324CoDAwMDQ0TtRcbhVRTDfDZaGVGjVBwtiAZ/16wrS+s/NS0qm3aNcTQKiIqCZ+db/tPSQinDGka85cCdK9dGVhQAAPSdQhofSoXdAAAAAElFTkSuQmCC", "key": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACYAAAAPCAYAAACInr1QAAAAuElEQVR42mNgGKSAEV2gpq3vP7pYS1URI70dxoLuKB8vD2zq/tPbcUxEOIrBx8sDa0jSPCrRHWVhoAUPnRMXrsEdtGXbDqKiFaYH2RySQwyfo9D59Aw5RmSH4fMhcsjREsDcwDRYiwsWUjVs2baD/g47ceHaf2zRiR6NlBQdyGbB7EIWa6kqgiT+lqoiRuRQQHcEObmSaiEGtQyeCbAldHo6CiXxo4fcQDoKI43BQo7edSUlBTHdAQB6yWeeWrRktAAAAABJRU5ErkJggg==", "salts": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAVCAYAAAByrA+0AAAAdUlEQVR42mNkQAMburz+I/MDyrYxIvNZ0DXcevCBAR9gYiARkKwBxX3zdx77j01RorsVI52dhMsp2JwGD1Zxxr94Fb/8z4zpJEcnGwZHJ5sBjge4H148f8awfOkq3KEjIUsnJw0HDfBgtXJ3xavw+MUbDGQBALDfG22Tctk+AAAAAElFTkSuQmCC", "ring": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABoAAAAQCAYAAAAI0W+oAAAAzUlEQVR42mNkIBKIikr9xyb++vUzRmL0szCQAErZmVD43T//Ea2XiRhFVlZu//HJ4ZOHAUZiLLl9+wpBx6iq6jAcO7aLkSpBhx4nuOKN5KBD9w16xCPzb9++gjeImcjxCTmpjomBToBuFjGusLLCG6GTGHgYYPGELZhgCUJVVYchj+EL7gx7+NEj/E6R00IxFF+qw2cWweRt+OgaA4OqDjxloRuuCpUzfHSN8iIIbgjUUKxy1CzriDV0QFMd3EfnP32iiQWGfHwMDAwMDAAaqlH3rBwsXgAAAABJRU5ErkJggg=="};
@@ -637,7 +633,7 @@ function play(){
   search:()=>searchView(p)
  }[tab]();
  app.innerHTML=`<div class="top"><b>그레이 백작가의 ■■</b><button id="out">로그아웃</button></div>
- <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${(portraitImg||PORTRAIT_URL)?`<img src="${esc(portraitImg||PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#5a5d64"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#5a5d64"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p><button type="button" class="linkbtn" id="pedit">초상화 편집</button></div><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>체력</span><span>${p.hp??10} / 10</span></div><meter min="0" max="10" value="${p.hp??10}"></meter><div><span>이성</span><span>${p.san}</span></div><meter min="0" max="100" value="${p.san}"></meter>
+ <div class="layout"><div class="side"><div><figure class="frame" aria-label="초상화"><div class="mat"><div class="pic">${(portraitImg||PORTRAIT_URL)?`<img src="${esc(portraitImg||PORTRAIT_URL)}" alt="${esc(p.name)}의 초상">`:`<svg viewBox="0 0 60 80" width="70%" role="img" aria-label="초상 없음"><circle cx="30" cy="28" r="13" fill="#5a5d64"/><path d="M6 80c0-20 12-28 24-28s24 8 24 28z" fill="#5a5d64"/></svg>`}</div></div></figure><p class="plate">${esc(p.name)}</p><button type="button" class="linkbtn" id="pedit">초상화 편집</button></div><aside aria-label="캐릭터 스탯"><div><span>소지금</span><b>${p.gold||0}골드</b></div><div><span>체력</span><span>${p.hp??10} / 10</span></div><meter min="0" max="10" value="${p.hp??10}"></meter><div><span>이성</span><span>${p.san} / 10</span></div><meter min="0" max="10" value="${p.san}"></meter>
  ${Object.keys(STATS).map(k=>`<div><span>${STATS[k]}</span><b>${p.stats[k]}</b></div><meter min="0" max="80" value="${p.stats[k]}"></meter>`).join("")}</aside></div>
  <section>${view}${msg?`<div class="box" aria-live="polite">${esc(msg)}</div>`:""}</section>
  <nav aria-label="메뉴">${Object.keys(MENU).map(k=>`<button data-t="${k}" ${k===tab?'aria-current="page"':""}>${MENU[k]}</button>`).join("")}</nav></div>`;
@@ -662,7 +658,6 @@ function play(){
  all("[data-a]",d=>{area=d.a;room=AREAS[area].rooms[0];msg="";play()});
  if($("areaback"))$("areaback").onclick=()=>{area=null;msg="";play()};
  all("[data-s]",d=>investigate(ROOMS[room].spots[d.s]));
- all("[data-j]",async d=>{if(await call("judge",d.j))play()});
  $("out").onclick=logout;
  if($("claim"))$("claim").onclick=claim;
  if($("ref"))$("ref").onclick=async()=>{if(await call("state")){msg=state.mail?"우편이 도착해 있다.":"새 우편은 없다.";play()}};
