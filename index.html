@@ -327,6 +327,11 @@ function rewardView(p){
  <p>소지금 <b>${p.gold||0}골드</b></p><div class="row"><button id="claim">식사하기</button></div>`;
 }
 const POUCH_FULL="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOAAAACACAYAAAAS2WW7AAADlElEQVR42u3dyWoUURQG4BsjiIqKIuJEjCghiGKCIg74AILDSnAj7oMrEX0AV4q4El/Aja7E6DM4gFNQghPYRDFGRNEIrpJ2fYs2lUp3V99qv293SYd0qvtw7s+pIQQAAAAAAAAAAAAAAAAAAAAAAAAAAKBsPQ4BVXJlZEe9yOsv3BhP+ju+yEcKChAUIFCuxQ4BKWe4rFOnjxX9lXrKmVAHBAUIChCQAenmzFc0w926ea/UDFp2RtQBwRYUFCAgA8LCZTNj6nNDHRBsQUEBAjIglDcX1AHBFhRQgCADQus0mKMVuh7wU2220N/b3L9IBwQUIChAILgvKJ0x8fBiPVRobuh6QLAFBRQgyIDVcuP6tXqV3u/I2XM9MmB5+g5cdl9QQAGCAgQZsIsy3fHjRyv1AYyO3u+qzHhwYF2lMviDt197dECwBQUUIATXAyaT8aqW6YpawP9Xr1JG3Lt9TVLH+8n77zogoABBAUIwB+zejFer1ZI64P39/aGTc8VWZ8Ts3C8v8w32rY3Wrye+JZUJy54L6oBgCwoKEAgVnwNmM1+nM97Q0HBSB/zFi+dtzYjzON71MueG2cyXeibUAUEBAgoQZMDOqlrGy5P3ftudEUOb5355ma9oZmx3Jmwwt6yXORfUAcEWFBQgULUM2Oq5XzbzVS3jlZ0Ri2bCBp9P/X+6T6kOCChAUIAgA0Jo2fV+zTp65lC0HnzzJVrPzsbPjO/tjXvItoH10frqpbsh5bmgDgi2oKAAARmQKsueu1n03NDJzz+i9Yf3U9F67FktWu8a3hKtly1fogMCChAUINDGDNjg3MGmzg3NntuYd31ct50r2u7rAbP3Dc0797PB3KvQXDAvE2Z/PvDzT7SemYnnfhs2rY7Wv3/Fr5/OrEPi9wnVAcEWFBQgYA5YLPNULSOmfs+XUPKcMM/4y4/R+sTJfdH6zu3HYa65oA4IKEBQgEB7M2DeXDC0+PmAzWZEzwcsptm5YFE7h/qi9auxiTDX9X/B8wEBBQgKEOjoHHAemaOjGbFqyn4GfNlWrFoaf0EX90brd68no/XQ3q3x769cqgMCChAUIJDwuaDNZsRWZ8bUMl3qGS9vLljU+Y3x9X6fp6aj9eEju+MvcOa+oNnrBbNzvnm8fx0QbEEBBQjdrOueBZd9XmHquv15fI8ePY0+j/3793j+oA4IChAUoEMAAAAAAAAAAAAAAAAAAAD/9heCZxGgw6wGCwAAAABJRU5ErkJggg==",POUCH_EMPTY="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOAAAACACAYAAAAS2WW7AAABz0lEQVR42u3dy23CQBQF0EdEIS6BKBuKiCgkyiqFZBWlEJQi2KBQgjtx9haS5eAZz4zPaQAz+OpxNf5EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtGNnCfL6/vocajret/cP50hCT5YABBAEEMhrn/sDL5frrA50PL7sWup0p9NrbefI0HJnHJ+Puc83ExD8BQUBBFrvgNHYvl2FnS4Sd9bBvqIJCAIICCDogDrefX3fF7UeXdel7ow6ogkIAggCaAlAB1yt863d8Q6H56LW53b7Laojtt4JTUAQQBBAoPUOOL7fau37sbbW8aZMHW/qjmgCAgIIAgjYB4yC9v3Gna+2jpe7I87thHd+n6b3BU1AEEAQQEAAQQABAQQBBAQQBBAQQBBAIFwLGjOfM/nQtaHjaxun7o9r7VrR1PcDns8/4ZkwgACCAAI6YKmmOk9tHdEzX0xAEEBAAEEHjA3tC8bC7wd8tCPW9n7AmLnP5/2AgACCAAI64MqdMErqiLXR8UxAEEBAAEEH3HJHXLozltbpdDwTEAQQEEDQAXXE5Tpjhd8PExAEEBBAAAAAAAAAAAAAAAAAAAD4vz/pVnY7QJgJFAAAAABJRU5ErkJggg==";
+function limitNotice(m){
+ if(/구슬 찾기는/.test(m)){if(state)state.limits=Object.assign(lim(),{cup_left:0});msg="";play();noticeDialog("구슬 찾기는 하루에 1번만 이용할 수 있습니다.\n내일 다시 방문해주세요.");return true}
+ if(/카지노를 더 이용할 수 없습니다/.test(m)){if(state)state.limits=Object.assign(lim(),{casino_left:0});msg="";play();noticeDialog("오늘은 카지노를 더 이용할 수 없습니다.\n내일 다시 방문해주세요.");return true}
+ return false;
+}
 function noticeDialog(text){
  let d=document.getElementById("noticedlg");
  if(!d){
@@ -380,7 +385,7 @@ async function bjCall(action,bet=null){
  if(busy)return;busy=true;
  let res;
  try{res=await sb.rpc("blackjack",{action,p_bet:bet})}finally{busy=false}
- if(res.error){msg=res.error.message;return play()}
+ if(res.error){if(limitNotice(res.error.message))return;msg=res.error.message;return play()}
  const b=bj=res.data;msg="";if(action==="start")usedCasino(false);
  state.player.gold=b.status==="done"?b.gold-b.payout:b.gold;
  bjAnimate(b,action);
@@ -431,9 +436,7 @@ function openHow(k){
 function gate(k,tables,playHtml){
  howHtml[k]=tables;
  if(joined[k]||casinoActive(k))return `<div class="play"><div class="row"><button id="how" type="button">게임 방법</button></div></div>${playHtml}`;
- const L=lim(),blocked=L.casino_left<=0;
- const why="오늘은 카지노를 더 이용할 수 없습니다. 내일 다시 방문해주세요.";
- return `${tables}<div class="play"><div class="row"><button id="join" ${blocked?"disabled":""}>게임 참석</button></div>${blocked?`<p class="dim">${why}</p>`:""}</div>`;
+  return `${tables}<div class="play"><div class="row"><button id="join">게임 참석</button></div></div>`;
 }
 function bjView(){
  const a=anim,names=["배팅","카드 배분","플레이어 선택","딜러 진행","승패 결정"];
@@ -459,7 +462,7 @@ async function hzCall(action,bet=null){
  if(busy)return;busy=true;
  let res;
  try{res=await sb.rpc("hazard",{action,p_bet:bet})}finally{busy=false}
- if(res.error){msg=res.error.message;return play()}
+ if(res.error){if(limitNotice(res.error.message))return;msg=res.error.message;return play()}
  const b=res.data;msg="";if(action==="start")usedCasino(false);
  state.player.gold=b.status==="done"?b.gold-b.payout:b.gold;
  hzAnimate(b,action);
@@ -520,7 +523,7 @@ async function cupStart(bet){
  if(busy)return;busy=true;
  let res;
  try{res=await sb.rpc("cup",{action:"start",p_bet:bet,p_level:cupLv})}finally{busy=false}
- if(res.error){if(/구슬 찾기는/.test(res.error.message)){msg="";if(state)state.limits=Object.assign(lim(),{cup_left:0});play();return noticeDialog("구슬 찾기는 하루에 1번만 이용할 수 있습니다.\n내일 다시 방문해주세요.")}msg=res.error.message;return play()}
+ if(res.error){if(limitNotice(res.error.message))return;msg=res.error.message;return play()}
  cupBet=bet;msg="";usedCasino(true);state.player.gold=res.data.gold;
  cupAnimate(res.data);
 }
@@ -748,7 +751,7 @@ function play(){
  all("[data-t]",async d=>{animId++;hzId++;cupId++;tab=d.t;msg="";if(d.t==="search")area=null;hz=null;cup=null;joined.bj=joined.hz=joined.cup=false;if(!demo){const rs=await sb.rpc("game",{action:"state"});if(!rs.error&&rs.data&&rs.data.player)state=rs.data}if(tab==="game"&&!demo){const r=await sb.rpc("blackjack",{action:"state"});if(!r.error){bj=r.data;state.player.gold=bj.gold;bjResume()}const z=await sb.rpc("hazard",{action:"state"});if(!z.error){state.player.gold=z.data.gold;hzResume(z.data)}const cp=await sb.rpc("cup",{action:"state"});if(!cp.error){state.player.gold=cp.data.gold;cupResume(cp.data)}}play()});
  all("[data-b]",d=>bjCall(d.b));
  if($("again"))$("again").onclick=()=>{animId++;anim=null;msg="";joined.bj=true;play()};
- if($("join"))$("join").onclick=()=>{if(casino==="cup"&&lim().cup_left<=0)return noticeDialog("구슬 찾기는 하루에 1번만 이용할 수 있습니다.\n내일 다시 방문해주세요.");joined[casino]=true;play()};
+ if($("join"))$("join").onclick=()=>{if(lim().casino_left<=0)return noticeDialog("오늘은 카지노를 더 이용할 수 없습니다.\n내일 다시 방문해주세요.");if(casino==="cup"&&lim().cup_left<=0)return noticeDialog("구슬 찾기는 하루에 1번만 이용할 수 있습니다.\n내일 다시 방문해주세요.");joined[casino]=true;play()};
  if($("how"))$("how").onclick=()=>openHow(casino);
  if($("deal"))$("deal").onclick=()=>bjCall("start",+$("bet").value);
  all("[data-c]",d=>{casino=d.c;msg="";joined.bj=joined.hz=joined.cup=false;if(hz&&hz.phase==="result")hz=null;if(cup&&cup.phase==="result")cup=null;if(anim&&anim.phase==="result")anim=null;play()});
