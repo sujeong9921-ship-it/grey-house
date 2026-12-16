@@ -120,7 +120,7 @@ function sheet(){
  </div>
  <div role="tabpanel" id="panel-items" aria-labelledby="tab-items" hidden>
  <h2>아이템 관리</h2>
- <p class="dim">여기서 아이템을 추가하고 설명을 쓰면 사이트의 소지품에 바로 반영됩니다(사이트는 약 1분 안에 갱신). 새 아이템은 ‘우편 보내기’나 캐릭터 탭의 소지품 칸으로 지급하세요. 기본 아이템은 이름·설명만 고칠 수 있고 삭제할 수 없습니다.</p>
+ <p class="dim">여기서 아이템을 추가하고 설명을 쓰면 사이트의 소지품에 바로 반영됩니다(사이트는 약 1분 안에 갱신). 새 아이템은 ‘우편 보내기’나 캐릭터 탭의 소지품 칸으로 지급하세요. 기본 아이템은 삭제할 수 없습니다.</p>
  <div class="itemnew"><h3>새 아이템 추가</h3>
  <div class="sendbox"><label>코드 <input id="nid" type="text" maxlength="20" placeholder="영문 소문자·숫자·_" style="width:11em" autocapitalize="off" spellcheck="false"></label>
  <label>이름 <input id="nname" type="text" maxlength="20" placeholder="예: 찻잔" style="width:11em"></label>
@@ -189,7 +189,7 @@ function renderItems(){
  body.innerHTML="";
  for(const it of itemList){
   const tr=document.createElement("tr");
-  tr.innerHTML=`<td class="ithumb"><div class="ibox"><img alt="" hidden></div>${it.builtin?'<span class="dim">기본 그림</span>':'<input type="file" accept="image/png,image/jpeg,image/webp" class="ifile" aria-label="이미지 변경"><button type="button" class="iclear" hidden>이미지 삭제</button>'}</td>
+  tr.innerHTML=`<td class="ithumb"><div class="ibox"><img alt="" hidden></div><input type="file" accept="image/png,image/jpeg,image/webp" class="ifile" aria-label="이미지 변경"><button type="button" class="iclear" hidden>${it.builtin?"기본 그림으로":"이미지 삭제"}</button>${it.builtin?'<span class="dim">없으면 기본 그림</span>':''}</td>
   <td><code class="icode"></code>${it.builtin?' <span class="badge">기본</span>':''}</td>
   <td><input type="text" class="iname" maxlength="20" aria-label="이름"></td>
   <td><textarea class="idesc" rows="3" maxlength="200" aria-label="설명"></textarea></td>

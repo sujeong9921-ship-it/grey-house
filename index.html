@@ -332,7 +332,7 @@ async function loadItems(){
   return true;
  }catch(e){return false}
 }
-const itemSprite=k=>SHELF_SPR[k]||(ITEMS[k]&&ITEMS[k].img)||GENERIC_ITEM;
+const itemSprite=k=>(ITEMS[k]&&ITEMS[k].img)||SHELF_SPR[k]||GENERIC_ITEM;
 const lim=()=>Object.assign({search_left:3,casino_left:3,cup_left:1},(state&&state.limits)||{});
 const usedCasino=cup=>{if(!state)return;const l=lim();l.casino_left=Math.max(0,l.casino_left-1);if(cup)l.cup_left=Math.max(0,l.cup_left-1);state.limits=l};
 const lossText=r=>r.loss?`\n이성 −${r.loss}`:"";
