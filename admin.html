@@ -29,6 +29,11 @@ td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8
 .tab.sel,.tab.sel:hover{background:var(--brass);color:#1c1d21}
 [role=tabpanel][hidden]{display:none}
 .sendbox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}.sendbox label{display:flex;gap:6px;align-items:center}
+.pdetail{display:block;margin-top:6px;padding:3px 8px;font-size:.78rem}
+.lbody{max-height:62vh;overflow:auto}
+.lbody table{width:100%}
+.lbody td{vertical-align:top;font-size:.85rem;text-align:left}
+.lbody th{white-space:nowrap}
 .pthumb{display:block;width:60px;height:80px;margin-top:8px;padding:0;border:1px solid var(--brass);border-radius:2px;background:#1c1d21;overflow:hidden}
 .pthumb.has{cursor:pointer}.pthumb:disabled{opacity:1;cursor:default}
 .pthumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -241,6 +246,60 @@ async function addItem(){
   await loadItems();itemsChanged();
  }finally{$("nadd").disabled=false}
 }
+const SPOTS={"butler": ["현관 홀", "집사에게 묻기", "집사가 작은 병을 쥐여 준다. ‘밤을 버티시려면.’", "‘백작님께서는 곧 뵙게 될 겁니다.’"], "stand": ["현관 홀", "장식장", "장식장에서 등불을 챙겼다.", ""], "desk": ["서재", "책상", "서랍 안에서 찢긴 유언장을 찾았다.", ""], "shelf": ["서재", "금서 선반", "라틴어 주석을 읽어 냈다. ‘백작은 죽지 않는다. 옮겨 갈 뿐.’", "글자가 벌레처럼 꿈틀거려 읽을 수 없다."], "table": ["만찬실", "상석", "접시 밑에 초대객 명부가 깔려 있다.", ""], "hearth": ["만찬실", "벽난로", "재 속에서 은열쇠가 반짝인다.", "재만 손에 묻었다."], "paint": ["초상화 화랑", "마지막 초상화", "덧칠이 벗겨지며 조각이 떨어진다.", ""], "casket": ["초상화 화랑", "보석함", "잠금장치가 풀리고 반지가 나온다.", "잠금장치는 꿈쩍도 하지 않는다."], "floor": ["초상화 화랑", "바닥의 반짝임", "누군가 흘린 각성제다.", "빗물이었다."], "clock": ["응접실", "멈춘 괘종시계", "시계 뒷면에 새겨진 날짜는 백작이 태어나기도 전이다.", "바늘이 제멋대로 돈다. 눈을 돌리자 멈춰 있다."], "teaset": ["응접실", "식은 찻잔", "찻잔 받침 밑에서 각성제 병을 찾았다.", "찻물에 비친 얼굴이 낯설다. 당신의 것이 아닌 것 같다."], "fountain": ["정원", "마른 분수", "분수 바닥에 초대장 수십 장이 가라앉아 있다. 모두 다른 이름이다.", "바닥이 너무 어두워 아무것도 보이지 않는다."], "rosebed": ["정원", "검은 장미 덤불", "가시 사이에 걸린 각성제 병을 건졌다.", "가시에 손끝만 긁혔다."], "gatepost": ["정문", "정문 기둥", "기둥의 문장은 오래된 교단의 인장이다. 저택의 주인과 같은 문양이다.", "문장이 닳아 읽을 수 없다."], "tracks": ["정문", "마차 자국", "마차 바퀴 자국은 안으로 들어올 뿐, 나간 흔적이 없다.", "진흙탕일 뿐이다."], "well": ["뒤뜰", "오래된 우물", "우물 아래에서 이름을 부른다. 목소리는 당신의 것이다. 정신을 붙들고 물러섰다.", "속삭임이 귓가에 달라붙는다. 눈을 뗄 수가 없다."], "shed": ["뒤뜰", "장작 창고", "도끼 자루가 집사의 손에 맞게 닳아 있다. 오래, 매일 쓴 흔적이다.", "문이 얼어붙은 듯 열리지 않는다."], "orchid": ["온실", "이름 모를 꽃", "줄기가 혈관처럼 맥동한다. 백작의 침실에서 나는 약 냄새의 원료다.", "꽃이 당신 쪽으로 천천히 고개를 돌린 것 같다."], "glass": ["온실", "부서진 유리", "유리 조각을 피해 안쪽을 살폈다. 누군가 최근까지 이곳에서 밤을 보낸 흔적이 있다.", "유리에 손이 베일 뻔했다. 더는 다가가지 않는다."]};
+
+function fmtT(t){try{return new Date(t).toLocaleString("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false})}catch(e){return t||""}}
+const iname=k=>k?(ITEMS[k]||k):"";
+let ldata=null,ltab="search",lid=null;
+function ldlg(){
+ let d=document.getElementById("ldlg");
+ if(!d){
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="ldlg"><h2 id="lt" style="margin:0 0 8px"></h2><div class="tabs" role="tablist" aria-label="캐릭터 기록"><button type="button" role="tab" class="tab" data-lt="search">조사 정보</button><button type="button" role="tab" class="tab" data-lt="items">아이템</button><button type="button" role="tab" class="tab" data-lt="moves">이동·우편</button></div><p id="lm" class="err"></p><div id="lbody" class="lbody"></div><div style="text-align:center;margin-top:10px"><button id="lref" type="button">새로고침</button> <button id="lclose" type="button">닫기</button></div></dialog>`);
+  d=document.getElementById("ldlg");
+  d.style.cssText="background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:16px 20px;width:min(94vw,860px)";
+  document.getElementById("lclose").onclick=()=>d.close();
+  document.getElementById("lref").onclick=()=>openLog(lid,document.getElementById("lt").dataset.n,true);
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+  d.querySelectorAll("[data-lt]").forEach(b=>b.onclick=()=>{ltab=b.dataset.lt;renderLog()});
+ }
+ return d;
+}
+async function openLog(id,name,keep){
+ const d=ldlg();lid=id;
+ document.getElementById("lt").textContent=name+" · 상세 기록";document.getElementById("lt").dataset.n=name;
+ document.getElementById("lm").textContent="";
+ if(!keep)ltab="search";
+ if(!d.open)d.showModal();
+ document.getElementById("lbody").textContent="불러오는 중…";
+ const {data,error}=await sb.rpc("admin_player_log",{p_id:id});
+ if(error){document.getElementById("lbody").textContent="";document.getElementById("lm").textContent="불러오기 실패: "+error.message;return}
+ ldata=data;renderLog();
+}
+function renderLog(){
+ const d=document.getElementById("ldlg"),body=document.getElementById("lbody");
+ d.querySelectorAll("[data-lt]").forEach(b=>{const on=b.dataset.lt===ltab;b.setAttribute("aria-selected",on);b.classList.toggle("sel",on)});
+ body.textContent="";
+ if(!ldata)return;
+ const heads={search:["시각","장소","결과","판정","획득"],items:["시각","구분","아이템","경로·내용"],moves:["시각","구분","내용"]}[ltab];
+ const rows=[];
+ if(ltab==="search")for(const x of ldata.search){const sp=SPOTS[x.spot]||["",x.spot,"",""];rows.push([fmtT(x.at),(sp[0]?sp[0]+" · ":"")+sp[1],(x.ok?"성공":"실패")+" — "+(x.ok?sp[2]:sp[3]),x.info||"",x.item?iname(x.item):""])}
+ if(ltab==="items")for(const x of ldata.items){
+  const act={get:"습득",use:"사용",lose:"잃음",gold:"소지금"}[x.act]||x.act;
+  let info=x.info||"";info=info.replace(/^조사 · (\w+)$/,(m,k)=>"조사 · "+(SPOTS[k]?SPOTS[k][1]:k));
+  rows.push([fmtT(x.at),act,x.act==="gold"?x.gold+" 골드":iname(x.item),info])}
+ if(ltab==="moves")for(const x of ldata.moves){
+  const parts=[];if(x.item)parts.push("물품 ‘"+iname(x.item)+"’");if(x.gold)parts.push("금화 "+x.gold);if(x.msg)parts.push("편지 “"+x.msg+"”");
+  const what=parts.length?parts.join(", "):"(내용 없음)";
+  if(x.act==="send")rows.push([fmtT(x.at),x.by_me?"보냄":"도착",x.from_name+" → "+x.to_name+" : "+what]);
+  else rows.push([fmtT(x.at),"수령",x.to_name+" 님이 "+x.from_name+"의 우편을 받음 : "+what]);
+ }
+ if(!rows.length){body.textContent="기록이 없습니다.";return}
+ const t=document.createElement("table"),th=document.createElement("thead"),hr=document.createElement("tr");
+ for(const h of heads){const e=document.createElement("th");e.scope="col";e.textContent=h;hr.appendChild(e)}
+ th.appendChild(hr);t.appendChild(th);const tb=document.createElement("tbody");
+ for(const r of rows){const tr=document.createElement("tr");r.forEach((c,i)=>{const td=document.createElement("td");td.textContent=c;if(i===r.length-1&&ltab!=="search")td.style.textAlign="left";tr.appendChild(td)});tb.appendChild(tr)}
+ t.appendChild(tb);body.appendChild(t);
+}
 async function showPortrait(id,name){
  let d=document.getElementById("pdlg");
  if(!d){
@@ -349,13 +408,14 @@ function loadThumb(r,p){
 }
 function makeRow(p){
  const tr=document.createElement("tr");
- tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button></th>
+ tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pdetail">상세 기록</button><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button></th>
  <td class="gold"><input type="number" min="0" max="1000000" step="1" aria-label="소지금"></td>
  <td><div class="items">${Object.keys(ITEMS).map(k=>`<label><input type="checkbox" value="${k}"> ${ITEMS[k]}</label>`).join("")}</div></td>
  <td class="seen"><span class="ip"></span><br><span class="dim when"></span></td>
  <td><button type="button" disabled>저장</button></td>`;
  const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],pv:tr.querySelector(".pthumb"),pimg:tr.querySelector(".pthumb img"),ip:tr.querySelector(".ip"),when:tr.querySelector(".when"),btn:tr.querySelector("td:last-child button"),badge:tr.querySelector(".badge")};
  tr.querySelector(".nm").textContent=p.name;
+ tr.querySelector(".pdetail").onclick=()=>openLog(p.id,p.name);
  const mark=()=>{r.dirty=true;tr.classList.add("dirty");r.badge.hidden=false;r.btn.disabled=false};
  r.gold.oninput=mark;r.boxes.forEach(b=>b.onchange=mark);
  r.btn.onclick=async()=>{

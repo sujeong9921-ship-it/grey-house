@@ -10,9 +10,10 @@
 body{margin:0;background:var(--bg) linear-gradient(180deg,#54575e 0%,#2d2f34 55%,#16171a 100%) fixed;color:var(--ink);font:16px/1.7 "Nanum Myeongjo",Batang,serif}
 main{max-width:1100px;margin:auto;padding:16px}
 h1{font-size:2rem;text-align:center;margin:16px 0;letter-spacing:.08em}
-button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--brass);border-radius:3px;padding:6px 12px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--brass);border-radius:3px;padding:6px 12px}
 button{cursor:pointer}button:hover,button:focus-visible{background:var(--wax)}
 button:disabled{opacity:.4;cursor:default;background:var(--panel)}
+textarea{resize:vertical;width:min(100%,32em);min-height:4.5em;padding:6px 10px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .scene{position:relative;height:300px;border:6px double var(--brass);background:linear-gradient(#40434a 70%,#35271e 70%)}
 .scene button{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
@@ -669,7 +670,9 @@ function shelfView(p){
 function invView(p){
  const gifts=p.inv.filter(i=>ITEMS[i]&&!ITEMS[i].core).map(i=>`<option value="${i}">${ITEMS[i].n}</option>`).join("");
  return `<h2>소지품</h2>${shelfView(p)}
- <h3>양도</h3>${gifts&&state.others.length?`<div class="row"><select id="item">${gifts}</select><select id="to">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select><button id="send">보내기</button></div>`:`<p class="dim">보낼 물건과 다른 캐릭터가 있어야 합니다.</p>`}`;
+ <h3>양도 · 편지</h3>${state.others.length?`<div class="row"><select id="item" aria-label="보낼 물건"><option value="">물건 없이 편지만</option>${gifts}</select><select id="to" aria-label="받는 사람">${state.others.map(n=>`<option>${esc(n)}</option>`).join("")}</select></div>
+ <div class="row"><textarea id="lmsg" maxlength="100" rows="3" placeholder="편지 (100자 이내, 물건만 보내려면 비워 두세요)" aria-label="편지 내용"></textarea></div>
+ <div class="row"><button id="send">보내기</button><span class="dim" id="lcnt">0 / 100</span></div>`:`<p class="dim">보낼 수 있는 다른 캐릭터가 없습니다.</p>`}`;
 }
 
 const PW=240,PH=320;
@@ -801,7 +804,8 @@ function play(){
  all("[data-s]",d=>investigate(ROOMS[room].spots[d.s]));
  $("out").onclick=logout;
  if($("claim"))$("claim").onclick=claim;
- if($("send"))$("send").onclick=async()=>{const i=$("item").value,to=$("to").value;if(await call("send",i,to)){msg=`${to}에게 ‘${ITEMS[i].n}’을(를) 보냈다.`;play()}};
+ if($("lmsg"))$("lmsg").oninput=()=>{$("lcnt").textContent=$("lmsg").value.length+" / 100"};
+ if($("send"))$("send").onclick=async()=>{const i=$("item").value,to=$("to").value,m=$("lmsg").value.trim();if(!i&&!m){msg="보낼 물건을 고르거나 편지를 써 주세요.";play();return}if(await call("send",i||null,to,m?{msg:m}:null)){msg=`${to}에게 ${i?`‘${ITEMS[i]?ITEMS[i].n:i}’${m?"과(와) 편지":""}`:"편지"}를 보냈다.`;play()}};
  if($("mailbox"))$("mailbox").onclick=()=>openMail();
  if($("statmore"))$("statmore").onclick=()=>{statsOpen=!statsOpen;$("statlist").hidden=!statsOpen;$("statmore").textContent=statsOpen?"스탯 접기 ▴":"더보기 ▾";$("statmore").setAttribute("aria-expanded",statsOpen)};
  all("[data-mid]",d=>takeMail(d.mid));
