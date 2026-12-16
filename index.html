@@ -236,7 +236,7 @@ function mailView(){
   const hasGoods=!!what;
   let right;
   if(m.kept)right=`<span class="dim">보관 중</span><button type="button" data-read="${m.id}">다시 읽기</button><button type="button" data-keep="${m.id}" data-v="0">보관 해제</button><button type="button" data-burn="${m.id}">불태우기</button>`;
-  else if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+24*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span><button type="button" data-read="${m.id}">다시 읽기</button><button type="button" data-keep="${m.id}" data-v="1">보관하기</button><button type="button" data-burn="${m.id}">불태우기</button>`}
+  else if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+72*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span><button type="button" data-read="${m.id}">다시 읽기</button><button type="button" data-keep="${m.id}" data-v="1">보관하기</button><button type="button" data-burn="${m.id}">불태우기</button>`}
   else right=`<button type="button" data-mid="${m.id}">${hasGoods?"받기":"확인"}</button>`;
   const chars=m.message?Array.from(m.message):[];
   const pre=chars.length?chars.slice(0,5).join("")+(chars.length>5?"…":""):"";
@@ -245,7 +245,7 @@ function mailView(){
  };
  const inbox=L.filter(m=>!m.kept),kept=L.filter(m=>m.kept),on=mailTab==="kept"?kept:inbox;
  const unread=inbox.filter(m=>!m.taken).length;
- return `<h2>우편함</h2><p class="dim">우편 수취 후 24시간이 지나면 메이드가 치워버립니다. 남기고 싶은 편지는 ‘보관하기’를 눌러 두세요.</p>
+ return `<h2>우편함</h2><p class="dim">우편 수취 후 72시간이 지나면 메이드가 치워버립니다. 남기고 싶은 편지는 ‘보관하기’를 눌러 두세요.</p>
  <div class="mtabs" role="tablist" aria-label="우편함 구분"><button type="button" role="tab" class="mtab${mailTab==="inbox"?" sel":""}" aria-selected="${mailTab==="inbox"}" data-mtab="inbox">받은 우편${unread?` <span class="dim">(새 ${unread})</span>`:""}</button><button type="button" role="tab" class="mtab${mailTab==="kept"?" sel":""}" aria-selected="${mailTab==="kept"}" data-mtab="kept">보관된 우편 <span class="dim">(${kept.length}/20)</span></button></div>
  <div role="tabpanel">${on.length?on.map(row).join(""):`<p class="dim">${mailTab==="kept"?"보관된 우편이 없습니다.":"도착한 우편이 없습니다."}</p>`}</div>
  <div class="row"><button type="button" id="mailref">새로고침</button></div>`;
