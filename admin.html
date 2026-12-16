@@ -426,6 +426,9 @@ async function refresh(manual){
   syncRecipients(data);
   for(const [id,r] of rows)if(!seen.has(id)){r.tr.remove();rows.delete(id)}
   for(const [id,m] of mrows)if(!seen.has(id)){m.tr.remove();mrows.delete(id)}
+  const order=(tb,map)=>{const want=data.map(p=>map.get(p.id)).filter(Boolean).map(x=>x.tr),have=[...tb.children];
+   if(want.length===have.length&&want.every((t,i)=>t===have[i]))return;want.forEach(t=>tb.appendChild(t))};
+  order(body,rows);order(mbody,mrows);
   const t=new Date();$("stamp").textContent="마지막 갱신 "+t.toLocaleTimeString("ko-KR");
  }finally{polling=false}
 }
