@@ -20,7 +20,7 @@ button:disabled{opacity:.4;cursor:default}
 table{width:100%;border-collapse:collapse;margin-top:12px}
 th,td{border:1px solid #8a6a2a66;padding:6px 8px;text-align:left;vertical-align:middle}
 th{background:var(--panel);color:var(--brass)}
-td.gold input{width:8em}
+td.gold input{width:5.4em}
 .items{display:flex;flex-wrap:wrap;gap:4px 12px}
 .items label{white-space:nowrap;cursor:pointer}
 td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8a79f)}
@@ -33,12 +33,16 @@ td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8
 .danger h3{margin:8px 0;color:#e0877d}
 .row2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}
 .row2 button{border-color:#9b3b32}
-.pdetail{display:block;margin-top:6px;padding:3px 8px;font-size:.78rem}
+.searchbar{display:flex;gap:12px;align-items:center;margin:10px 0 0}
+.searchbar input{width:16em;max-width:100%}
+tr[hidden]{display:none}
+.pdetail{display:block;margin:6px auto 0;padding:3px 8px;font-size:.78rem}
+#body th[scope=row]{text-align:center}
 .lbody{max-height:62vh;overflow:auto}
 .lbody table{width:100%}
 .lbody td{vertical-align:top;font-size:.85rem;text-align:left}
 .lbody th{white-space:nowrap}
-.pthumb{display:block;width:60px;height:80px;margin-top:8px;padding:0;border:1px solid var(--brass);border-radius:2px;background:#1c1d21;overflow:hidden}
+.pthumb{display:block;width:60px;height:80px;margin:8px auto 0;padding:0;border:1px solid var(--brass);border-radius:2px;background:#1c1d21;overflow:hidden}
 .pthumb.has{cursor:pointer}.pthumb:disabled{opacity:1;cursor:default}
 .pthumb img{width:100%;height:100%;object-fit:cover;display:block}
 .pthumb img[hidden]{display:none}
@@ -67,7 +71,7 @@ th,td:last-child button{white-space:nowrap}
 td.seen{white-space:nowrap;font-size:.9em}
 .pv{white-space:nowrap;padding:4px 10px}
 .err{color:#e8a79f;min-height:1.6em}
-@media(max-width:760px){td.gold input{width:6em}}
+@media(max-width:760px){td.gold input{width:4.4em}}
 </style>
 </head>
 <body>
@@ -98,7 +102,17 @@ function login(note=""){
 
 async function logout(){clearInterval(timer);await sb.auth.signOut();login()}
 
-let curTab="chars";
+let curTab="chars",qtext="";
+function applyFilter(){
+ const q=qtext.trim().toLowerCase();let shown=0,total=0;
+ for(const map of[rows,mrows])for(const [,r] of map){
+  const nm=(r.tr.querySelector(".nm").textContent||"").toLowerCase();
+  r.tr.hidden=!(!q||nm.includes(q));
+ }
+ for(const [,r] of rows){total++;if(!r.tr.hidden)shown++}
+ document.querySelectorAll(".qcnt").forEach(e=>e.textContent=q?(shown?`${shown} / ${total}명`:"일치하는 캐릭터가 없습니다."):"");
+}
+function setFilter(v,src){qtext=v;document.querySelectorAll(".qin").forEach(e=>{if(e!==src)e.value=v});applyFilter()}
 function showTab(t){
  curTab=t;
  for(const k of["chars","meal","mail","items"]){
@@ -113,6 +127,7 @@ function sheet(){
  <p class="err" id="err" aria-live="polite"></p>
  <div class="tabs" role="tablist" aria-label="관리 구분"><button type="button" role="tab" class="tab" id="tab-chars" aria-controls="panel-chars" data-tab="chars">캐릭터</button><button type="button" role="tab" class="tab" id="tab-meal" aria-controls="panel-meal" data-tab="meal">식사·카지노</button><button type="button" role="tab" class="tab" id="tab-mail" aria-controls="panel-mail" data-tab="mail">우편 보내기</button><button type="button" role="tab" class="tab" id="tab-items" aria-controls="panel-items" data-tab="items">아이템 관리</button></div>
  <div role="tabpanel" id="panel-chars" aria-labelledby="tab-chars">
+ <div class="searchbar"><label>캐릭터 검색 <input type="search" class="qin" placeholder="이름 일부를 입력" autocomplete="off" aria-label="캐릭터 이름 검색"></label><span class="dim qcnt" aria-live="polite"></span></div>
  <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">소지품</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
  <div class="danger"><h3>정식 오픈 전 초기화</h3>
@@ -124,6 +139,7 @@ function sheet(){
  <div role="tabpanel" id="panel-meal" aria-labelledby="tab-meal" hidden>
  <h2>식사·카지노</h2>
  <p class="dim">금일 식사 참석 여부와 오늘 조사·카지노 이용 횟수입니다. 한국 시간 자정에 초기화됩니다.</p>
+ <div class="searchbar"><label>캐릭터 검색 <input type="search" class="qin" placeholder="이름 일부를 입력" autocomplete="off" aria-label="캐릭터 이름 검색"></label><span class="dim qcnt" aria-live="polite"></span></div>
  <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">금일 식사</th><th scope="col">오늘 이용 횟수</th></tr></thead><tbody id="mbody"></tbody></table>
  </div>
  <div role="tabpanel" id="panel-mail" aria-labelledby="tab-mail" hidden>
@@ -152,7 +168,8 @@ function sheet(){
  showTab(curTab);
  $("ssend").onclick=sendMail;
  $("out").onclick=logout;$("ref").onclick=()=>refresh(true);
- $("rprog").onclick=()=>resetAll("progress");$("rdel").onclick=()=>resetAll("delete");$("nadd").onclick=addItem;$("nimg").onchange=()=>pickImage($("nimg"),null);
+ $("rprog").onclick=()=>resetAll("progress");$("rdel").onclick=()=>resetAll("delete");document.querySelectorAll(".qin").forEach(e=>{e.value=qtext;e.oninput=()=>setFilter(e.value,e)});
+ $("nadd").onclick=addItem;$("nimg").onchange=()=>pickImage($("nimg"),null);
  loadItems().finally(()=>{itemKey=itemList.map(x=>x.id).join(",");fillItemSelect();renderItems();refresh(true)});
  timer=setInterval(()=>refresh(false),3000);
 }
@@ -428,7 +445,7 @@ async function refresh(manual){
   for(const [id,m] of mrows)if(!seen.has(id)){m.tr.remove();mrows.delete(id)}
   const order=(tb,map)=>{const want=data.map(p=>map.get(p.id)).filter(Boolean).map(x=>x.tr),have=[...tb.children];
    if(want.length===have.length&&want.every((t,i)=>t===have[i]))return;want.forEach(t=>tb.appendChild(t))};
-  order(body,rows);order(mbody,mrows);
+  order(body,rows);order(mbody,mrows);applyFilter();
   const t=new Date();$("stamp").textContent="마지막 갱신 "+t.toLocaleTimeString("ko-KR");
  }finally{polling=false}
 }
@@ -457,7 +474,7 @@ function loadThumb(r,p){
 }
 function makeRow(p){
  const tr=document.createElement("tr");
- tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pdetail">상세 기록</button><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button></th>
+ tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button><button type="button" class="pdetail">상세 기록</button></th>
  <td class="gold"><input type="number" min="0" max="1000000" step="1" aria-label="소지금"></td>
  <td><div class="items">${Object.keys(ITEMS).map(k=>`<label><input type="checkbox" value="${k}"> ${ITEMS[k]}</label>`).join("")}</div></td>
  <td class="seen"><span class="ip"></span><br><span class="dim when"></span></td>
