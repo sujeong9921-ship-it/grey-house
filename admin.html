@@ -36,6 +36,8 @@ td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8
 .searchbar{display:flex;gap:12px;align-items:center;margin:10px 0 0}
 .searchbar input{width:16em;max-width:100%}
 tr[hidden]{display:none}
+.pdel{display:block;margin:6px auto 0;padding:3px 8px;font-size:.78rem;border-color:#9b3b32;color:#e0877d}
+.pdel[hidden]{display:none}
 .pdetail{display:block;margin:6px auto 0;padding:3px 8px;font-size:.78rem}
 #body th[scope=row]{text-align:center}
 .lbody{max-height:62vh;overflow:auto}
@@ -363,6 +365,17 @@ function askDialog(text,o={}){
   d.showModal();(o.input?inp:document.getElementById("askno")).focus();
  });
 }
+async function deleteChar(id,name){
+ const t=await askDialog(`‘${name}’ 캐릭터를 삭제합니다.\n소지품·소지금·우편·초상화가 모두 사라지며 되돌릴 수 없습니다.\n계속하려면 캐릭터 이름을 입력하세요.`,{input:name,yes:"삭제"});
+ if(t===null)return;
+ if(t.trim()!==name){setErr("이름이 달라 삭제를 취소했습니다.");return}
+ const {error}=await sb.rpc("admin_delete_player",{p_id:id});
+ if(error)return setErr("삭제 실패: "+error.message);
+ setErr("");
+ const r=rows.get(id);if(r){r.tr.remove();rows.delete(id)}const m=mrows.get(id);if(m){m.tr.remove();mrows.delete(id)}
+ const st=$("stamp");if(st)st.textContent=`‘${name}’ 캐릭터를 삭제했습니다. `+new Date().toLocaleTimeString("ko-KR");
+ applyFilter();refresh(true);
+}
 async function showPortrait(id,name){
  let d=document.getElementById("pdlg");
  if(!d){
@@ -474,7 +487,7 @@ function loadThumb(r,p){
 }
 function makeRow(p){
  const tr=document.createElement("tr");
- tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button><button type="button" class="pdetail">상세 기록</button></th>
+ tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button><button type="button" class="pdetail">상세 기록</button><button type="button" class="pdel">캐릭터 삭제</button></th>
  <td class="gold"><input type="number" min="0" max="1000000" step="1" aria-label="소지금"></td>
  <td><div class="items">${Object.keys(ITEMS).map(k=>`<label><input type="checkbox" value="${k}"> ${ITEMS[k]}</label>`).join("")}</div></td>
  <td class="seen"><span class="ip"></span><br><span class="dim when"></span></td>
@@ -482,6 +495,8 @@ function makeRow(p){
  const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],pv:tr.querySelector(".pthumb"),pimg:tr.querySelector(".pthumb img"),ip:tr.querySelector(".ip"),when:tr.querySelector(".when"),btn:tr.querySelector("td:last-child button"),badge:tr.querySelector(".badge")};
  tr.querySelector(".nm").textContent=p.name;
  tr.querySelector(".pdetail").onclick=()=>openLog(p.id,p.name);
+ tr.querySelector(".pdel").onclick=()=>deleteChar(p.id,tr.querySelector(".nm").textContent);
+ if(p.is_admin)tr.querySelector(".pdel").hidden=true;
  const mark=()=>{r.dirty=true;tr.classList.add("dirty");r.badge.hidden=false;r.btn.disabled=false};
  r.gold.oninput=mark;r.boxes.forEach(b=>b.onchange=mark);
  r.btn.onclick=async()=>{
