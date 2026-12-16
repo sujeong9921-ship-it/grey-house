@@ -70,7 +70,7 @@ function sheet(){
  <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">금일 식사</th><th scope="col">소지품</th><th scope="col">초상화</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
  <h2>우편 보내기</h2>
- <p class="dim">보낸 아이템·소지금은 해당 캐릭터의 우편함에 도착하고, 받기를 눌러야 지급됩니다. 받은 우편은 받은 뒤 72시간 동안 우편함에서 볼 수 있습니다.</p>
+ <p class="dim">보낸 아이템·소지금은 해당 캐릭터의 우편함에 도착하고, 받기를 눌러야 지급됩니다. 받은 우편은 받은 뒤 24시간이 지나면 사라지며, 플레이어가 ‘보관하기’를 누른 편지는 남습니다.</p>
  <div class="sendbox"><label>보내는 사람 <select id="sfrom">${["집사 찰스","메이드 제인","요리사 마사","정원사 존"].map(n=>`<option>${n}</option>`).join("")}</select></label>
  <label>받는 캐릭터 <select id="sto"></select></label>
  <label>아이템 <select id="sitem"><option value="">없음</option>${Object.keys(ITEMS).map(k=>`<option value="${k}">${ITEMS[k]}</option>`).join("")}</select></label>

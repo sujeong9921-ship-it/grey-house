@@ -74,6 +74,7 @@ dialog#pdlg{width:min(92vw,440px)}
 .mailbox.on{background:var(--wax)}
 .mailbox .dot{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#d93a2f;border:2px solid #1c1d21;box-shadow:0 0 0 1px #0006}
 .mailbox:hover .dot,.mailbox:focus-visible .dot{border-color:var(--wax)}
+.mailact{display:flex;gap:10px;align-items:center;flex-shrink:0}
 .mailrow.taken{opacity:.65;border-left-color:var(--dim)}
 .mailmsg{margin-top:4px;color:var(--ink);white-space:pre-wrap;word-break:break-word;font-size:.95rem}
 .mailrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;margin:8px 0;background:var(--panel);border-left:4px solid var(--brass)}
@@ -199,13 +200,22 @@ function mailView(){
   const what=[m.item&&ITEMS[m.item]?ITEMS[m.item].n:"",m.gold>0?m.gold+"골드":""].filter(Boolean).join(", ");
   const hasGoods=!!what;
   let right;
-  if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+72*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span>`}
+  if(m.kept)right=`<span class="dim">보관 중</span><button type="button" data-keep="${m.id}" data-v="0">보관 해제</button>`;
+  else if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+24*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span>${m.message?`<button type="button" data-keep="${m.id}" data-v="1">보관하기</button>`:""}`}
   else right=`<button type="button" data-mid="${m.id}">${hasGoods?"받기":"확인"}</button>`;
-  return `<div class="mailrow${m.taken?" taken":""}"><div><div>${esc(m.from)}의 ${hasGoods?"우편":"편지"}${hasGoods?" — "+esc(what):""}</div>${m.message?`<div class="mailmsg">${esc(m.message)}</div>`:""}</div>${right}</div>`;
+  return `<div class="mailrow${m.taken&&!m.kept?" taken":""}"><div><div>${esc(m.from)}의 ${hasGoods?"우편":"편지"}${hasGoods?" — "+esc(what):""}</div>${m.message?`<div class="mailmsg">${esc(m.message)}</div>`:""}</div><div class="mailact">${right}</div></div>`;
  };
- return `<h2>우편함</h2>${L.length?L.map(row).join(""):'<p class="dim">도착한 우편이 없습니다.</p>'}
- <p class="dim">받은 우편과 편지는 받은 뒤 72시간 동안 우편함에서 볼 수 있습니다.</p>
+ const inbox=L.filter(m=>!m.kept),kept=L.filter(m=>m.kept);
+ return `<h2>우편함</h2><p class="dim">우편 수취 후 24시간이 지나면 메이드가 치워버립니다. 남기고 싶은 편지는 ‘보관하기’를 눌러 두세요.</p>
+ ${inbox.length?inbox.map(row).join(""):'<p class="dim">도착한 우편이 없습니다.</p>'}
+ <h3>보관한 편지 <span class="dim">(${kept.length}/20)</span></h3>${kept.length?kept.map(row).join(""):'<p class="dim">보관한 편지가 없습니다.</p>'}
  <div class="row"><button type="button" id="mailref">새로고침</button></div>`;
+}
+async function keepMail(id,v){
+ if(busy)return;busy=true;let r;
+ try{r=await sb.rpc("mail_keep",{p_id:Number(id),p_keep:v==="1"})}finally{busy=false}
+ if(r.error){msg=r.error.message;}else msg=v==="1"?"편지를 보관했다.":"보관을 해제했다.";
+ const rl=await sb.rpc("mail_list");mailList=rl.error||!Array.isArray(rl.data)?[]:rl.data;play();
 }
 async function takeMail(id){
  const r=await call("receive",String(id));if(!r)return;
@@ -701,6 +711,7 @@ function play(){
  if($("send"))$("send").onclick=async()=>{const i=$("item").value,to=$("to").value;if(await call("send",i,to)){msg=`${to}에게 ‘${ITEMS[i].n}’을(를) 보냈다.`;play()}};
  if($("mailbox"))$("mailbox").onclick=()=>openMail();
  all("[data-mid]",d=>takeMail(d.mid));
+ all("[data-keep]",d=>keepMail(d.keep,d.v));
  if($("mailref"))$("mailref").onclick=()=>openMail();
 }
 sb.auth.getSession().then(({data})=>data.session?start():login());
