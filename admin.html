@@ -29,6 +29,11 @@ td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8
 .tab.sel,.tab.sel:hover{background:var(--brass);color:#1c1d21}
 [role=tabpanel][hidden]{display:none}
 .sendbox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}.sendbox label{display:flex;gap:6px;align-items:center}
+.pthumb{display:block;width:60px;height:80px;margin-top:8px;padding:0;border:1px solid var(--brass);border-radius:2px;background:#1c1d21;overflow:hidden}
+.pthumb.has{cursor:pointer}.pthumb:disabled{opacity:1;cursor:default}
+.pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pthumb img[hidden]{display:none}
+.pthumb:hover,.pthumb:focus-visible{background:#1c1d21}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.chip{display:inline-block;padding:1px 9px;border:1px solid var(--brass);border-radius:11px;font-size:.8rem;color:var(--brass);white-space:nowrap}.chip.full{border-color:#d93a2f;color:#e8a79f}
 .qreset{font-size:.8rem;padding:2px 8px}
 tr.dirty{background:#2b2a1d}
@@ -49,7 +54,7 @@ const sb=window.supabase.createClient("https://uktztifikbzekckgcoal.supabase.co"
 const ITEMS={will:"찢긴 유언장",ledger:"초대객 명부",portrait:"덧칠된 초상화 조각",lamp:"황동 등불",key:"은열쇠",salts:"각성제 병",ring:"검은 인장 반지"};
 const $=id=>document.getElementById(id),app=$("app");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-let rows=new Map(),timer=null,polling=false;
+let rows=new Map(),mrows=new Map(),pcache=new Map(),pfetch=new Set(),timer=null,polling=false;
 
 function login(note=""){
  clearInterval(timer);
@@ -72,20 +77,25 @@ async function logout(){clearInterval(timer);await sb.auth.signOut();login()}
 let curTab="chars";
 function showTab(t){
  curTab=t;
- for(const k of["chars","mail"]){
+ for(const k of["chars","meal","mail"]){
   const on=k===t,b=$("tab-"+k),pn=$("panel-"+k);
   if(!b||!pn)continue;
   b.classList.toggle("sel",on);b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;pn.hidden=!on;
  }
 }
 function sheet(){
- rows=new Map();
+ rows=new Map();mrows=new Map();pcache=new Map();pfetch=new Set();
  app.innerHTML=`<div class="top"><h1>관리자 시트</h1><div><span class="dim" id="stamp">불러오는 중…</span> <button id="ref">지금 새로고침</button> <button id="out">로그아웃</button></div></div>
  <p class="err" id="err" aria-live="polite"></p>
- <div class="tabs" role="tablist" aria-label="관리 구분"><button type="button" role="tab" class="tab" id="tab-chars" aria-controls="panel-chars" data-tab="chars">캐릭터</button><button type="button" role="tab" class="tab" id="tab-mail" aria-controls="panel-mail" data-tab="mail">우편 보내기</button></div>
+ <div class="tabs" role="tablist" aria-label="관리 구분"><button type="button" role="tab" class="tab" id="tab-chars" aria-controls="panel-chars" data-tab="chars">캐릭터</button><button type="button" role="tab" class="tab" id="tab-meal" aria-controls="panel-meal" data-tab="meal">식사·카지노</button><button type="button" role="tab" class="tab" id="tab-mail" aria-controls="panel-mail" data-tab="mail">우편 보내기</button></div>
  <div role="tabpanel" id="panel-chars" aria-labelledby="tab-chars">
- <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">금일 식사</th><th scope="col">오늘 이용 횟수</th><th scope="col">소지품</th><th scope="col">초상화</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
+ <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">소지품</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
+ </div>
+ <div role="tabpanel" id="panel-meal" aria-labelledby="tab-meal" hidden>
+ <h2>식사·카지노</h2>
+ <p class="dim">금일 식사 참석 여부와 오늘 조사·카지노 이용 횟수입니다. 한국 시간 자정에 초기화됩니다.</p>
+ <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">금일 식사</th><th scope="col">오늘 이용 횟수</th></tr></thead><tbody id="mbody"></tbody></table>
  </div>
  <div role="tabpanel" id="panel-mail" aria-labelledby="tab-mail" hidden>
  <h2>우편 보내기</h2>
@@ -161,7 +171,7 @@ async function refresh(manual){
    return setErr("불러오기 실패: "+error.message);
   }
   setErr("");
-  const body=$("body");if(!body)return;
+  const body=$("body"),mbody=$("mbody");if(!body||!mbody)return;
   const seen=new Set();
   for(const p of data){
    seen.add(p.id);
@@ -169,33 +179,56 @@ async function refresh(manual){
    if(!r){r=makeRow(p);rows.set(p.id,r);body.appendChild(r.tr)}
    r.base=p;
    if(!r.dirty)fill(r,p);
-   r.pv.hidden=!p.has_portrait;r.pn.hidden=!!p.has_portrait;r.pv.onclick=()=>showPortrait(p.id,r.base.name);
+   loadThumb(r,p);r.pv.onclick=()=>showPortrait(p.id,r.base.name);
+   let m=mrows.get(p.id);
+   if(!m){m=makeMealRow(p);mrows.set(p.id,m);mbody.appendChild(m.tr)}
+   m.tr.querySelector(".nm").textContent=p.name;
    {const l=p.limits||{search_left:3,casino_left:3,cup_left:1};
     const set=(el,name,left,max)=>{el.textContent=`${name} ${max-left}/${max}`;el.classList.toggle("full",left<=0);el.title=left<=0?"오늘 한도 소진":`남은 횟수 ${left}`};
-    set(r.qs,"조사",l.search_left,3);set(r.qc,"카지노",l.casino_left,3);set(r.qu,"구슬",l.cup_left,1);
-    r.qr.onclick=async()=>{r.qr.disabled=true;const {error}=await sb.rpc("admin_reset_quota",{p_id:p.id});r.qr.disabled=false;if(error)return setErr("초기화 실패: "+error.message);setErr("");refresh(true)}}
-   r.mv.textContent=p.claimed_today?"참석 완료":"미참석";r.mv.className="mv "+(p.claimed_today?"ok":"no");
-   r.ml.textContent=p.last_claim?"마지막 "+p.last_claim:"기록 없음";
+    set(m.qs,"조사",l.search_left,3);set(m.qc,"카지노",l.casino_left,3);set(m.qu,"구슬",l.cup_left,1);
+    m.qr.onclick=async()=>{m.qr.disabled=true;const {error}=await sb.rpc("admin_reset_quota",{p_id:p.id});m.qr.disabled=false;if(error)return setErr("초기화 실패: "+error.message);setErr("");refresh(true)}}
+   m.mv.textContent=p.claimed_today?"참석 완료":"미참석";m.mv.className="mv "+(p.claimed_today?"ok":"no");
+   m.ml.textContent=p.last_claim?"마지막 "+p.last_claim:"기록 없음";
    r.ip.textContent=p.last_ip||"기록 없음";
    r.when.textContent=p.last_seen?new Date(p.last_seen).toLocaleString("ko-KR"):"";
   }
   syncRecipients(data);
   for(const [id,r] of rows)if(!seen.has(id)){r.tr.remove();rows.delete(id)}
+  for(const [id,m] of mrows)if(!seen.has(id)){m.tr.remove();mrows.delete(id)}
   const t=new Date();$("stamp").textContent="마지막 갱신 "+t.toLocaleTimeString("ko-KR");
  }finally{polling=false}
 }
 
+function makeMealRow(p){
+ const tr=document.createElement("tr");
+ tr.innerHTML=`<th scope="row"><span class="nm"></span></th>
+ <td class="meal"><span class="mv"></span><br><span class="dim ml"></span></td>
+ <td class="quota"><div class="chips"><span class="chip" data-q="search"></span><span class="chip" data-q="casino"></span><span class="chip" data-q="cup"></span></div><button type="button" class="qreset">횟수 초기화</button></td>`;
+ tr.querySelector(".nm").textContent=p.name;
+ return {tr,qs:tr.querySelector('[data-q="search"]'),qc:tr.querySelector('[data-q="casino"]'),qu:tr.querySelector('[data-q="cup"]'),qr:tr.querySelector(".qreset"),mv:tr.querySelector(".mv"),ml:tr.querySelector(".ml")};
+}
+function loadThumb(r,p){
+ const c=pcache.get(p.id);
+ if(!p.has_portrait){pcache.delete(p.id);r.pimg.hidden=true;r.pimg.removeAttribute("src");r.pv.disabled=true;r.pv.classList.remove("has");return}
+ r.pv.disabled=false;r.pv.classList.add("has");
+ if(c&&c.at===p.portrait_at){r.pimg.src=c.src;r.pimg.hidden=false;return}
+ if(pfetch.has(p.id))return;
+ pfetch.add(p.id);
+ sb.rpc("admin_portrait",{p_id:p.id}).then(({data,error})=>{
+  pfetch.delete(p.id);
+  if(error||typeof data!=="string"||!data.startsWith("data:image/"))return;
+  pcache.set(p.id,{at:p.portrait_at,src:data});
+  const rr=rows.get(p.id);if(rr&&rr.base.has_portrait){rr.pimg.src=data;rr.pimg.hidden=false}
+ });
+}
 function makeRow(p){
  const tr=document.createElement("tr");
- tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span></th>
+ tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button></th>
  <td class="gold"><input type="number" min="0" max="1000000" step="1" aria-label="소지금"></td>
- <td class="quota"><div class="chips"><span class="chip" data-q="search"></span><span class="chip" data-q="casino"></span><span class="chip" data-q="cup"></span></div><button type="button" class="qreset">횟수 초기화</button></td>
- <td class="meal"><span class="mv"></span><br><span class="dim ml"></span></td>
  <td><div class="items">${Object.keys(ITEMS).map(k=>`<label><input type="checkbox" value="${k}"> ${ITEMS[k]}</label>`).join("")}</div></td>
- <td class="por"><button type="button" class="pv" hidden>보기</button><span class="dim pn">없음</span></td>
  <td class="seen"><span class="ip"></span><br><span class="dim when"></span></td>
  <td><button type="button" disabled>저장</button></td>`;
- const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],pv:tr.querySelector(".pv"),pn:tr.querySelector(".pn"),ip:tr.querySelector(".ip"),qs:tr.querySelector('[data-q="search"]'),qc:tr.querySelector('[data-q="casino"]'),qu:tr.querySelector('[data-q="cup"]'),qr:tr.querySelector(".qreset"),mv:tr.querySelector(".mv"),ml:tr.querySelector(".ml"),when:tr.querySelector(".when"),btn:tr.querySelector("td:last-child button"),badge:tr.querySelector(".badge")};
+ const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],pv:tr.querySelector(".pthumb"),pimg:tr.querySelector(".pthumb img"),ip:tr.querySelector(".ip"),when:tr.querySelector(".when"),btn:tr.querySelector("td:last-child button"),badge:tr.querySelector(".badge")};
  tr.querySelector(".nm").textContent=p.name;
  const mark=()=>{r.dirty=true;tr.classList.add("dirty");r.badge.hidden=false;r.btn.disabled=false};
  r.gold.oninput=mark;r.boxes.forEach(b=>b.onchange=mark);
