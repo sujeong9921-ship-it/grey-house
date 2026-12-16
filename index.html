@@ -763,7 +763,7 @@ function openPortrait(){
 function openUse(k){
  let d=document.getElementById("usedlg");
  if(!d){
-  document.body.insertAdjacentHTML("beforeend",`<dialog id="usedlg" aria-labelledby="usetitle"><img id="useimg" alt="" style="display:block;margin:0 auto 10px;height:96px;image-rendering:pixelated"><h2 id="usetitle"></h2><p id="usedesc" class="dim"></p><div class="row" style="justify-content:center"><button type="button" id="usecancel">사용 취소</button><button type="button" id="usego">사용하기</button><button type="button" id="usedrop">내려놓기</button></div></dialog>`);
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="usedlg" aria-labelledby="usetitle"><img id="useimg" alt="" style="display:block;margin:0 auto 10px;height:96px;image-rendering:pixelated"><h2 id="usetitle" style="margin-bottom:4px"></h2><p id="usetag" class="dim" style="margin:0 0 10px;font-size:.75rem" hidden>양도 불가</p><p id="usedesc" class="dim"></p><div class="row" style="justify-content:center"><button type="button" id="usecancel">사용 취소</button><button type="button" id="usego">사용하기</button><button type="button" id="usedrop">내려놓기</button></div></dialog>`);
   d=document.getElementById("usedlg");
   d.addEventListener("click",e=>{if(e.target===d)d.close()});
   document.getElementById("usedrop").onclick=()=>d.close();
@@ -773,6 +773,7 @@ function openUse(k){
  const show=(confirm)=>{
   document.getElementById("usetitle").textContent=confirm?"사용하시겠습니까?":it.n+(n>1?" ×"+n:"");
   document.getElementById("usedesc").textContent=confirm?it.n+" — "+it.d:it.d;
+  document.getElementById("usetag").hidden=confirm||!it.core;
   document.getElementById("usedrop").hidden=confirm;
   document.getElementById("usecancel").hidden=!confirm;
   document.getElementById("usego").hidden=!it.use;
