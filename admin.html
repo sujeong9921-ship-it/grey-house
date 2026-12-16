@@ -29,6 +29,10 @@ td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8
 .tab.sel,.tab.sel:hover{background:var(--brass);color:#1c1d21}
 [role=tabpanel][hidden]{display:none}
 .sendbox{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}.sendbox label{display:flex;gap:6px;align-items:center}
+.danger{border:1px solid #9b3b32;padding:4px 14px 12px;margin:18px 0;background:var(--panel)}
+.danger h3{margin:8px 0;color:#e0877d}
+.row2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0}
+.row2 button{border-color:#9b3b32}
 .pdetail{display:block;margin-top:6px;padding:3px 8px;font-size:.78rem}
 .lbody{max-height:62vh;overflow:auto}
 .lbody table{width:100%}
@@ -111,6 +115,11 @@ function sheet(){
  <div role="tabpanel" id="panel-chars" aria-labelledby="tab-chars">
  <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">소지품</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
+ <div class="danger"><h3>정식 오픈 전 초기화</h3>
+ <p class="dim">두 방식 모두 모든 우편, 카지노 진행 기록, 상세 기록(조사·아이템·이동)이 지워지며 되돌릴 수 없습니다. 아이템 관리의 아이템 목록은 그대로입니다.</p>
+ <div class="row2"><button type="button" id="rprog">진행 상황만 초기화</button><span class="dim">캐릭터(이름·스탯·초상화)는 남기고 소지금 0, 소지품·조사·식사·횟수를 처음 상태로 되돌립니다.</span></div>
+ <div class="row2"><button type="button" id="rdel">캐릭터 전체 삭제</button><span class="dim">관리자 캐릭터를 뺀 모든 캐릭터를 삭제합니다. 계정(ID)은 남아 있어서 다음 로그인 때 초대 코드로 캐릭터를 새로 만듭니다.</span></div>
+ <span id="rres" class="dim" aria-live="polite"></span></div>
  </div>
  <div role="tabpanel" id="panel-meal" aria-labelledby="tab-meal" hidden>
  <h2>식사·카지노</h2>
@@ -143,7 +152,7 @@ function sheet(){
  showTab(curTab);
  $("ssend").onclick=sendMail;
  $("out").onclick=logout;$("ref").onclick=()=>refresh(true);
- $("nadd").onclick=addItem;$("nimg").onchange=()=>pickImage($("nimg"),null);
+ $("rprog").onclick=()=>resetAll("progress");$("rdel").onclick=()=>resetAll("delete");$("nadd").onclick=addItem;$("nimg").onchange=()=>pickImage($("nimg"),null);
  loadItems().finally(()=>{itemKey=itemList.map(x=>x.id).join(",");fillItemSelect();renderItems();refresh(true)});
  timer=setInterval(()=>refresh(false),3000);
 }
@@ -299,6 +308,22 @@ function renderLog(){
  th.appendChild(hr);t.appendChild(th);const tb=document.createElement("tbody");
  for(const r of rows){const tr=document.createElement("tr");r.forEach((c,i)=>{const td=document.createElement("td");td.textContent=c;if(i===r.length-1&&ltab!=="search")td.style.textAlign="left";tr.appendChild(td)});tb.appendChild(tr)}
  t.appendChild(tb);body.appendChild(t);
+}
+
+async function resetAll(mode){
+ const label=mode==="delete"?"캐릭터 전체 삭제":"진행 상황 초기화";
+ const t=prompt(label+"를 진행합니다. 되돌릴 수 없습니다.\n계속하려면 ‘초기화’라고 입력하세요.");
+ if(t===null)return;
+ const res=$("rres");res.className="dim";
+ if(t.trim()!=="초기화"){res.className="err";res.textContent="확인 문구가 달라 취소했습니다.";return}
+ $("rprog").disabled=$("rdel").disabled=true;
+ try{
+  const {data,error}=await sb.rpc("admin_reset_all",{p_mode:mode,p_confirm:"초기화"});
+  if(error){res.className="err";res.textContent="실패: "+error.message;return}
+  res.textContent=label+" 완료"+(mode==="delete"?` (삭제 ${data.deleted}명, 남은 캐릭터 ${data.remaining}명)`:` (캐릭터 ${data.remaining}명)`);
+  for(const [,r] of rows)r.tr.remove();rows=new Map();for(const [,r] of mrows)r.tr.remove();mrows=new Map();
+  refresh(true);
+ }finally{$("rprog").disabled=$("rdel").disabled=false}
 }
 async function showPortrait(id,name){
  let d=document.getElementById("pdlg");
