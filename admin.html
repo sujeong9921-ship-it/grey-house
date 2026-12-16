@@ -71,7 +71,8 @@ function sheet(){
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
  <h2>우편 보내기</h2>
  <p class="dim">보낸 아이템·소지금은 해당 캐릭터의 우편함에 도착하고, 받기를 눌러야 지급됩니다.</p>
- <div class="sendbox"><label>받는 캐릭터 <select id="sto"></select></label>
+ <div class="sendbox"><label>보내는 사람 <select id="sfrom">${["집사 찰스","메이드 제인","요리사 마사","정원사 존"].map(n=>`<option>${n}</option>`).join("")}</select></label>
+ <label>받는 캐릭터 <select id="sto"></select></label>
  <label>아이템 <select id="sitem"><option value="">없음</option>${Object.keys(ITEMS).map(k=>`<option value="${k}">${ITEMS[k]}</option>`).join("")}</select></label>
  <label>소지금 <input id="sgold" type="number" min="0" max="1000000" step="1" value="0" style="width:8em"></label>
  <button type="button" id="ssend">보내기</button> <span id="sres" class="dim" aria-live="polite"></span></div>`;
@@ -118,10 +119,10 @@ async function sendMail(){
  if(!item&&gold===0){res.className="err";return res.textContent="보낼 아이템이나 소지금을 입력하세요."}
  btn.disabled=true;
  try{
-  const {error}=await sb.rpc("admin_send",{p_to:to,p_item:item||null,p_gold:gold});
+  const {error}=await sb.rpc("admin_send",{p_to:to,p_item:item||null,p_gold:gold,p_from:$("sfrom").value});
   if(error){res.className="err";return res.textContent="발송 실패: "+error.message}
   const name=$("sto").selectedOptions[0].textContent;
-  res.textContent=`${name}에게 보냈습니다: ${[item?ITEMS[item]:"",gold>0?gold+"골드":""].filter(Boolean).join(", ")}`;
+  res.textContent=`${$("sfrom").value} → ${name}:  ${[item?ITEMS[item]:"",gold>0?gold+"골드":""].filter(Boolean).join(", ")}`;
   $("sgold").value=0;$("sitem").value="";
  }finally{btn.disabled=false}
 }
