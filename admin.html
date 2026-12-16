@@ -41,6 +41,10 @@ textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid 
 .ibox img{max-width:100%;max-height:100%;image-rendering:pixelated}.ibox img[hidden]{display:none}
 .ithumb input[type=file]{max-width:140px;font-size:.75rem}
 .idesc{width:min(100%,26em)}
+#panel-items table{margin-inline:auto}
+#panel-items th,#panel-items td{text-align:center;vertical-align:middle}
+#panel-items .ibox{margin-inline:auto}
+#panel-items .idesc,#panel-items .iname{text-align:center}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.chip{display:inline-block;padding:1px 9px;border:1px solid var(--brass);border-radius:11px;font-size:.8rem;color:var(--brass);white-space:nowrap}.chip.full{border-color:#d93a2f;color:#e8a79f}
 .qreset{font-size:.8rem;padding:2px 8px}
 tr.dirty{background:#2b2a1d}
@@ -189,7 +193,7 @@ function renderItems(){
   <td><code class="icode"></code>${it.builtin?' <span class="badge">기본</span>':''}</td>
   <td><input type="text" class="iname" maxlength="20" aria-label="이름"></td>
   <td><textarea class="idesc" rows="3" maxlength="200" aria-label="설명"></textarea></td>
-  <td><input type="checkbox" class="itrade" aria-label="교환 가능" ${it.builtin?"disabled":""}></td>
+  <td><input type="checkbox" class="itrade" aria-label="교환 가능"></td>
   <td><button type="button" class="isave">저장</button></td>
   <td><button type="button" class="idel" ${it.builtin?"disabled":""}>삭제</button></td>`;
   tr.querySelector(".icode").textContent=it.id;
