@@ -94,7 +94,7 @@ function sheet(){
  rows=new Map();mrows=new Map();pcache=new Map();pfetch=new Set();
  app.innerHTML=`<div class="top"><h1>관리자 시트</h1><div><span class="dim" id="stamp">불러오는 중…</span> <button id="ref">지금 새로고침</button> <button id="out">로그아웃</button></div></div>
  <p class="err" id="err" aria-live="polite"></p>
- <div class="tabs" role="tablist" aria-label="관리 구분"><button type="button" role="tab" class="tab" id="tab-chars" aria-controls="panel-chars" data-tab="chars">캐릭터</button><button type="button" role="tab" class="tab" id="tab-meal" aria-controls="panel-meal" data-tab="meal">식사·카지노</button><button type="button" role="tab" class="tab" id="tab-mail" aria-controls="panel-mail" data-tab="mail">우편 보내기</button><button type="button" role="tab" class="tab" id="tab-items" aria-controls="panel-items" data-tab="items">아이템</button></div>
+ <div class="tabs" role="tablist" aria-label="관리 구분"><button type="button" role="tab" class="tab" id="tab-chars" aria-controls="panel-chars" data-tab="chars">캐릭터</button><button type="button" role="tab" class="tab" id="tab-meal" aria-controls="panel-meal" data-tab="meal">식사·카지노</button><button type="button" role="tab" class="tab" id="tab-mail" aria-controls="panel-mail" data-tab="mail">우편 보내기</button><button type="button" role="tab" class="tab" id="tab-items" aria-controls="panel-items" data-tab="items">아이템 관리</button></div>
  <div role="tabpanel" id="panel-chars" aria-labelledby="tab-chars">
  <table><thead><tr><th scope="col">캐릭터 이름</th><th scope="col">소지금</th><th scope="col">소지품</th><th scope="col">마지막 접속</th><th scope="col">저장</th></tr></thead><tbody id="body"></tbody></table>
  <p class="dim">칸을 고친 뒤 ‘저장’을 누르면 사이트에 바로 반영됩니다. 수정 중인 줄은 자동 새로고침에서 건드리지 않습니다.</p>
@@ -115,7 +115,7 @@ function sheet(){
  <button type="button" id="ssend">보내기</button> <span id="sres" class="dim" aria-live="polite"></span></div>
  </div>
  <div role="tabpanel" id="panel-items" aria-labelledby="tab-items" hidden>
- <h2>아이템</h2>
+ <h2>아이템 관리</h2>
  <p class="dim">여기서 아이템을 추가하고 설명을 쓰면 사이트의 소지품에 바로 반영됩니다(사이트는 약 1분 안에 갱신). 새 아이템은 ‘우편 보내기’나 캐릭터 탭의 소지품 칸으로 지급하세요. 기본 아이템은 이름·설명만 고칠 수 있고 삭제할 수 없습니다.</p>
  <div class="itemnew"><h3>새 아이템 추가</h3>
  <div class="sendbox"><label>코드 <input id="nid" type="text" maxlength="20" placeholder="영문 소문자·숫자·_" style="width:11em" autocapitalize="off" spellcheck="false"></label>
