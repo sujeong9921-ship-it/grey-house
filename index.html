@@ -74,6 +74,8 @@ dialog#pdlg{width:min(92vw,440px)}
 .mailbox.on{background:var(--wax)}
 .mailbox .dot{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#d93a2f;border:2px solid #1c1d21;box-shadow:0 0 0 1px #0006}
 .mailbox:hover .dot,.mailbox:focus-visible .dot{border-color:var(--wax)}
+.mailrow.taken{opacity:.65;border-left-color:var(--dim)}
+.mailmsg{margin-top:4px;color:var(--ink);white-space:pre-wrap;word-break:break-word;font-size:.95rem}
 .mailrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;margin:8px 0;background:var(--panel);border-left:4px solid var(--brass)}
 .linkbtn{display:block;margin:4px auto 0;padding:2px 8px;font-size:.8rem;border:0;background:none;color:var(--dim);text-decoration:underline;cursor:pointer}
 .side .linkbtn:hover,.side .linkbtn:focus-visible{background:none;color:var(--brass)}
@@ -192,15 +194,24 @@ async function openMail(){
  play();
 }
 function mailView(){
- const L=mailList||[];
- return `<h2>우편함</h2>${L.length?L.map(m=>`<div class="mailrow"><span>${esc(m.from)}의 우편 — ${[m.item&&ITEMS[m.item]?ITEMS[m.item].n:"",m.gold>0?m.gold+"골드":""].filter(Boolean).join(", ")}</span><button type="button" data-mid="${m.id}">받기</button></div>`).join(""):'<p class="dim">도착한 우편이 없습니다.</p>'}
+ const L=mailList||[],now=Date.now();
+ const row=m=>{
+  const what=[m.item&&ITEMS[m.item]?ITEMS[m.item].n:"",m.gold>0?m.gold+"골드":""].filter(Boolean).join(", ");
+  const hasGoods=!!what;
+  let right;
+  if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+72*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span>`}
+  else right=`<button type="button" data-mid="${m.id}">${hasGoods?"받기":"확인"}</button>`;
+  return `<div class="mailrow${m.taken?" taken":""}"><div><div>${esc(m.from)}의 ${hasGoods?"우편":"편지"}${hasGoods?" — "+esc(what):""}</div>${m.message?`<div class="mailmsg">${esc(m.message)}</div>`:""}</div>${right}</div>`;
+ };
+ return `<h2>우편함</h2>${L.length?L.map(row).join(""):'<p class="dim">도착한 우편이 없습니다.</p>'}
+ <p class="dim">받은 우편과 편지는 받은 뒤 72시간 동안 우편함에서 볼 수 있습니다.</p>
  <div class="row"><button type="button" id="mailref">새로고침</button></div>`;
 }
 async function takeMail(id){
  const r=await call("receive",String(id));if(!r)return;
  const parts=[];if(r.got)parts.push(`‘${ITEMS[r.got].n}’`);if(r.gotgold>0)parts.push(r.gotgold+"골드");
  const rl=await sb.rpc("mail_list");mailList=rl.error||!Array.isArray(rl.data)?[]:rl.data;
- msg=(parts.length?"우편을 받았다: "+parts.join(", "):"이미 비어 있는 우편이다.")+lossText(r);play();
+ msg=parts.length?"우편을 받았다: "+parts.join(", "):"편지를 확인했다."+lossText(r);play();
 }
 function login(note=""){
  app.innerHTML=`<div class="login-wrap"><div class="login-title"><h1>그레이 백작가의 ■■</h1><p>“나의 후계를 찾고자 당신을 초대합니다.”</p></div><div class="frame-h">
