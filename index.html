@@ -74,6 +74,19 @@ dialog#pdlg{width:min(92vw,440px)}
 .mailbox.on{background:var(--wax)}
 .mailbox .dot{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#d93a2f;border:2px solid #1c1d21;box-shadow:0 0 0 1px #0006}
 .mailbox:hover .dot,.mailbox:focus-visible .dot{border-color:var(--wax)}
+dialog#letterdlg{width:min(92vw,460px);padding:18px;background:transparent;border:0;color:#3b2a17}
+dialog#letterdlg::backdrop{background:#000b}
+#letterdlg .paper{position:relative;padding:30px 30px 56px;min-height:300px;color:#3b2a17;border:1px solid #b9a577;border-radius:2px;
+ background:repeating-linear-gradient(180deg,transparent 0 31px,#c7b685aa 31px 32px),linear-gradient(135deg,#f2e8c9,#e3d2a4);
+ box-shadow:0 10px 30px #000c,inset 0 0 40px #b4955044;font-family:"Nanum Myeongjo",Batang,serif}
+#letterdlg .lt-to{margin:0 0 12px;font-weight:bold;line-height:32px}
+#letterdlg .lt-body{white-space:pre-wrap;word-break:break-word;line-height:32px;min-height:96px;font-size:1.05rem}
+#letterdlg .lt-enc{margin-top:8px;line-height:32px;font-size:.95rem;color:#5a3d1c}
+#letterdlg .lt-from{margin:12px 0 0;text-align:right;line-height:32px;font-style:italic}
+#letterdlg .seal{position:absolute;left:24px;bottom:16px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c4473c,#7a1f19);box-shadow:0 2px 4px #0006,inset 0 0 0 3px #00000022}
+#letterdlg .row{margin-top:14px}
+.lt-btn,.lt-btn:hover,.lt-btn:focus-visible,.lt-btn:active{background:#2b2118;color:#f2e8c9;border:1px solid #c2a35a}
+.lt-btn:hover,.lt-btn:focus-visible{background:#4a3711}
 .mtabs{display:flex;gap:0;margin:10px 0;border-bottom:1px solid var(--brass)}
 .mtab{border:1px solid var(--brass);border-bottom:0;border-radius:3px 3px 0 0;margin-bottom:-1px;background:var(--panel)}
 .mtab.sel,.mtab.sel:hover{background:var(--brass);color:#1c1d21}
@@ -222,11 +235,26 @@ async function keepMail(id,v){
  if(r.error){msg=r.error.message;}else msg=v==="1"?"편지를 보관했다.":"보관을 해제했다.";
  const rl=await sb.rpc("mail_list");mailList=rl.error||!Array.isArray(rl.data)?[]:rl.data;play();
 }
+function openLetter(m,r){
+ let d=document.getElementById("letterdlg");
+ if(!d){
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="letterdlg" aria-labelledby="lt-to"><div class="paper"><p class="lt-to" id="lt-to"></p><div class="lt-body" id="lt-body"></div><div class="lt-enc" id="lt-enc"></div><p class="lt-from" id="lt-from"></p><span class="seal" aria-hidden="true"></span></div><div class="row" style="justify-content:center"><button type="button" id="lt-close" class="lt-btn">편지를 접는다</button></div></dialog>`);
+  d=document.getElementById("letterdlg");
+  document.getElementById("lt-close").onclick=()=>d.close();
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+ }
+ const parts=[];if(r.got&&ITEMS[r.got])parts.push(`‘${ITEMS[r.got].n}’`);if(r.gotgold>0)parts.push(r.gotgold+"골드");
+ document.getElementById("lt-to").textContent=(state&&state.player?state.player.name:"")+" 님께";
+ document.getElementById("lt-body").textContent=m&&m.message?m.message:(parts.length?"약소하나마 보내 드립니다.":"");
+ document.getElementById("lt-enc").textContent=(parts.length?"동봉: "+parts.join(", "):"")+(r.loss?"  (이성 −"+r.loss+")":"");
+ document.getElementById("lt-from").textContent="— "+(m?m.from:"");
+ if(!d.open)d.showModal();
+}
 async function takeMail(id){
+ const m=(mailList||[]).find(x=>String(x.id)===String(id));
  const r=await call("receive",String(id));if(!r)return;
- const parts=[];if(r.got)parts.push(`‘${ITEMS[r.got].n}’`);if(r.gotgold>0)parts.push(r.gotgold+"골드");
  const rl=await sb.rpc("mail_list");mailList=rl.error||!Array.isArray(rl.data)?[]:rl.data;
- msg=parts.length?"우편을 받았다: "+parts.join(", "):"편지를 확인했다."+lossText(r);play();
+ msg="";play();openLetter(m,r);
 }
 function login(note=""){
  app.innerHTML=`<div class="login-wrap"><div class="login-title"><h1>그레이 백작가의 ■■</h1><p>“나의 후계를 찾고자 당신을 초대합니다.”</p></div><div class="frame-h">
