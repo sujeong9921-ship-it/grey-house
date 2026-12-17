@@ -36,6 +36,9 @@ td.meal .ok{color:#8fd19e;font-weight:bold}td.meal .no{color:var(--wax-light,#e8
 .searchbar{display:flex;gap:12px;align-items:center;margin:10px 0 0}
 .searchbar input{width:16em;max-width:100%}
 tr[hidden]{display:none}
+.pvit{display:block;margin:6px auto 0;padding:3px 8px;font-size:.78rem}
+.vrow{display:flex;gap:10px;align-items:center;justify-content:center;margin:8px 0}
+.vrow input{width:5em;text-align:center}
 .pdel{display:block;margin:6px auto 0;padding:3px 8px;font-size:.78rem;border-color:#9b3b32;color:#e0877d}
 .pdel[hidden]{display:none}
 .pdetail{display:block;margin:6px auto 0;padding:3px 8px;font-size:.78rem}
@@ -319,9 +322,9 @@ function renderLog(){
  const rows=[];
  if(ltab==="search")for(const x of ldata.search){const sp=SPOTS[x.spot]||["",x.spot,"",""];rows.push([fmtT(x.at),(sp[0]?sp[0]+" · ":"")+sp[1],(x.ok?"성공":"실패")+" — "+(x.ok?sp[2]:sp[3]),x.info||"",x.item?iname(x.item):""])}
  if(ltab==="items")for(const x of ldata.items){
-  const act={get:"습득",use:"사용",lose:"잃음",gold:"소지금"}[x.act]||x.act;
+  const act={get:"습득",use:"사용",lose:"잃음",gold:"소지금",vitals:"체력·이성"}[x.act]||x.act;
   let info=x.info||"";info=info.replace(/^조사 · (\w+)$/,(m,k)=>"조사 · "+(SPOTS[k]?SPOTS[k][1]:k));
-  rows.push([fmtT(x.at),act,x.act==="gold"?x.gold+" 골드":iname(x.item),info])}
+  rows.push([fmtT(x.at),act,x.act==="gold"?x.gold+" 골드":x.act==="vitals"?"-":iname(x.item),info])}
  if(ltab==="moves")for(const x of ldata.moves){
   const parts=[];if(x.item)parts.push("물품 ‘"+iname(x.item)+"’");if(x.gold)parts.push("금화 "+x.gold);if(x.msg)parts.push("편지 “"+x.msg+"”");
   const what=parts.length?parts.join(", "):"(내용 없음)";
@@ -383,6 +386,39 @@ async function deleteChar(id,name){
  const st=$("stamp");if(st)st.textContent=`‘${name}’ 캐릭터를 삭제했습니다. `+new Date().toLocaleTimeString("ko-KR");
  applyFilter();refresh(true);
 }
+
+let vcache=new Map();
+function vdlg(){
+ let d=document.getElementById("vdlg");
+ if(!d){
+  document.body.insertAdjacentHTML("beforeend",`<dialog id="vdlg" aria-labelledby="vt"><h2 id="vt" style="margin:0 0 6px"></h2><p class="dim" style="margin:0 0 8px">0~10 사이로 입력하세요. 이성이 0이면 광기 엔딩 상태가 되고, 0보다 크게 고치면 해제됩니다.</p><div class="vrow"><label>체력 <input id="vhp" type="number" min="0" max="10" step="1"></label><label>이성 <input id="vsan" type="number" min="0" max="10" step="1"></label></div><p id="vm" class="err" style="min-height:1.2em;margin:4px 0"></p><div style="display:flex;gap:10px;justify-content:center"><button type="button" id="vsave">저장</button><button type="button" id="vclose">닫기</button></div></dialog>`);
+  d=document.getElementById("vdlg");
+  d.style.cssText="background:var(--bg);color:var(--ink);border:2px solid var(--brass);border-radius:4px;padding:18px 22px;width:min(92vw,420px);text-align:center";
+  document.getElementById("vclose").onclick=()=>d.close();
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+ }
+ return d;
+}
+async function editVitals(id,name){
+ const d=vdlg(),cur=vcache.get(id)||{hp:10,san:10};
+ document.getElementById("vt").textContent=name+" · 체력·이성";
+ document.getElementById("vhp").value=cur.hp;document.getElementById("vsan").value=cur.san;document.getElementById("vm").textContent="";
+ const save=document.getElementById("vsave");
+ save.onclick=async()=>{
+  const hp=Number(document.getElementById("vhp").value),san=Number(document.getElementById("vsan").value),vm=document.getElementById("vm");
+  if(document.getElementById("vhp").value===""||document.getElementById("vsan").value===""||!Number.isInteger(hp)||!Number.isInteger(san)||hp<0||hp>10||san<0||san>10){vm.textContent="체력과 이성은 0~10 사이의 정수여야 합니다.";return}
+  save.disabled=true;
+  try{
+   const {error}=await sb.rpc("admin_set_vitals",{p_id:id,p_hp:hp,p_san:san});
+   if(error){vm.textContent="저장 실패: "+error.message;return}
+   vcache.set(id,{hp,san});d.close();setErr("");
+   const st=$("stamp");if(st)st.textContent=`‘${name}’ 체력 ${hp}, 이성 ${san}으로 저장됨 `+new Date().toLocaleTimeString("ko-KR");
+   refresh(true);
+  }finally{save.disabled=false}
+ };
+ if(!d.open)d.showModal();
+ document.getElementById("vhp").focus();
+}
 async function showPortrait(id,name){
  let d=document.getElementById("pdlg");
  if(!d){
@@ -441,6 +477,7 @@ async function refresh(manual){
   setErr("");
   const body=$("body"),mbody=$("mbody");if(!body||!mbody)return;
   const seen=new Set();
+  for(const p of data)vcache.set(p.id,{hp:p.hp??10,san:p.san??10});
   for(const p of data){
    seen.add(p.id);
    let r=rows.get(p.id);
@@ -494,7 +531,7 @@ function loadThumb(r,p){
 }
 function makeRow(p){
  const tr=document.createElement("tr");
- tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button><button type="button" class="pdetail">상세 기록</button><button type="button" class="pdel">캐릭터 삭제</button></th>
+ tr.innerHTML=`<th scope="row"><span class="nm"></span><span class="badge" hidden>수정됨</span><button type="button" class="pthumb" aria-label="초상화 크게 보기" disabled><img alt="" hidden></button><button type="button" class="pdetail">상세 기록</button><button type="button" class="pvit">체력·이성</button><button type="button" class="pdel">캐릭터 삭제</button></th>
  <td class="gold"><input type="number" min="0" max="1000000" step="1" aria-label="소지금"></td>
  <td><div class="items">${Object.keys(ITEMS).map(k=>`<label><input type="checkbox" value="${k}"> ${ITEMS[k]}</label>`).join("")}</div></td>
  <td class="seen"><span class="ip"></span><br><span class="dim when"></span></td>
@@ -502,6 +539,7 @@ function makeRow(p){
  const r={tr,dirty:false,base:p,gold:tr.querySelector("td.gold input"),boxes:[...tr.querySelectorAll(".items input")],pv:tr.querySelector(".pthumb"),pimg:tr.querySelector(".pthumb img"),ip:tr.querySelector(".ip"),when:tr.querySelector(".when"),btn:tr.querySelector("td:last-child button"),badge:tr.querySelector(".badge")};
  tr.querySelector(".nm").textContent=p.name;
  tr.querySelector(".pdetail").onclick=()=>openLog(p.id,p.name);
+ tr.querySelector(".pvit").onclick=()=>editVitals(p.id,tr.querySelector(".nm").textContent);
  tr.querySelector(".pdel").onclick=()=>deleteChar(p.id,tr.querySelector(".nm").textContent);
  if(p.is_admin)tr.querySelector(".pdel").hidden=true;
  const mark=()=>{r.dirty=true;tr.classList.add("dirty");r.badge.hidden=false;r.btn.disabled=false};
