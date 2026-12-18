@@ -104,14 +104,12 @@ dialog#letterdlg::backdrop{background:#000b}
 .mailwrap{container-type:inline-size}
 .mailrow>div:first-child{flex:1 1 9em;min-width:0;overflow-wrap:anywhere;word-break:keep-all}
 .mailrow .mtag{white-space:nowrap}
-.mailact .dim{white-space:nowrap}
+.mailstat{margin-top:2px;font-size:.8rem;white-space:nowrap}
 .mailact button{padding:3px 9px;font-size:.8rem;white-space:nowrap}
 @container (max-width:540px){
- .mailwrap .mailrow{flex-direction:column;align-items:stretch;gap:8px;text-align:left}
- .mailwrap .mailrow>div:first-child{flex:0 0 auto;text-align:left}
- .mailwrap .mailact{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;width:100%}
- .mailwrap .mailact button{width:100%}
- .mailwrap .mailact .dim{text-align:left}
+ .mailwrap .mailact{flex-direction:column;align-items:stretch;flex:0 0 5.6em;gap:5px}
+ .mailwrap .mailact button{width:100%;padding:3px 4px}
+}
 }
 .mailact{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex-shrink:0}
 .mailrow.taken{opacity:.65;border-left-color:var(--dim)}
@@ -246,13 +244,14 @@ function mailView(){
   const what=[m.item&&ITEMS[m.item]?ITEMS[m.item].n:"",m.gold>0?m.gold+"골드":""].filter(Boolean).join(", ");
   const hasGoods=!!what;
   let right;
-  if(m.kept)right=`<span class="dim">보관 중</span><button type="button" data-read="${m.id}">펼쳐보기</button><button type="button" data-keep="${m.id}" data-v="0">보관 해제</button><button type="button" data-burn="${m.id}">불태우기</button>`;
-  else if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+72*3600e3-now)/3600e3));right=`<span class="dim">${hasGoods?"받음":"읽음"} · ${h}시간 남음</span><button type="button" data-read="${m.id}">펼쳐보기</button><button type="button" data-keep="${m.id}" data-v="1">보관하기</button><button type="button" data-burn="${m.id}">불태우기</button>`}
+  let status="";
+  if(m.kept){status="보관 중";right=`<button type="button" data-read="${m.id}">펼쳐보기</button><button type="button" data-keep="${m.id}" data-v="0">보관 해제</button><button type="button" data-burn="${m.id}">불태우기</button>`}
+  else if(m.taken){const h=Math.max(0,Math.ceil((new Date(m.taken_at).getTime()+72*3600e3-now)/3600e3));status=`${hasGoods?"받음":"읽음"} · ${h}시간 남음`;right=`<button type="button" data-read="${m.id}">펼쳐보기</button><button type="button" data-keep="${m.id}" data-v="1">보관하기</button><button type="button" data-burn="${m.id}">불태우기</button>`}
   else right=`<button type="button" data-mid="${m.id}">${hasGoods?"받기":"확인"}</button>`;
   const chars=m.message?Array.from(m.message):[];
   const pre=chars.length?chars.slice(0,5).join("")+(chars.length>5?"…":""):"";
   const tags=[m.message?"편지":"",m.item?"물품":"",m.gold>0?"금화":""].filter(Boolean).map(t=>`<span class="mtag">${t}</span>`).join("");
-  return `<div class="mailrow${m.taken&&!m.kept?" taken":""}"><div><div><b>${esc(m.from)}</b> ${tags}</div>${pre?`<div class="mailmsg dim">${esc(pre)}</div>`:""}</div><div class="mailact">${right}</div></div>`;
+  return `<div class="mailrow${m.taken&&!m.kept?" taken":""}"><div><div><b>${esc(m.from)}</b> ${tags}</div>${pre?`<div class="mailmsg dim">${esc(pre)}</div>`:""}${status?`<div class="mailstat dim">${status}</div>`:""}</div><div class="mailact">${right}</div></div>`;
  };
  const inbox=L.filter(m=>!m.kept),kept=L.filter(m=>m.kept),on=mailTab==="kept"?kept:inbox;
  const unread=inbox.filter(m=>!m.taken).length;
